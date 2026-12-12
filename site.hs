@@ -4,10 +4,12 @@ import           Crypto.Hash (Digest, MD5, hashlazy)
 import           Control.Applicative
 import           Data.Functor ((<$>))
 import           Data.Binary (encode)
-import           Data.List (isSuffixOf)
+import           Control.Monad (forM)
+import           Data.List (isSuffixOf, intercalate)
 import           Data.Monoid (mappend)
 import qualified Data.Set as S
 import           Data.Time.Clock (nominalDiffTimeToSeconds)
+import           Data.Time.Format (TimeLocale (..), defaultTimeLocale)
 import           Data.Time.Clock.POSIX (getPOSIXTime)
 import           GHC.IO.Encoding (utf8, setLocaleEncoding, setFileSystemEncoding, setForeignEncoding)
 import Hakyll
@@ -15,6 +17,8 @@ import           Text.Pandoc.Options
 import           Text.Pandoc.Templates
 import           Text.Pandoc.SideNote (usingSideNotes)
 import           Text.Pandoc.Extensions (enableExtension)
+import           Text.Pandoc.Definition (Pandoc, Block (..), Inline (..))
+import           Text.Pandoc.Walk (walk)
 import           Text.Regex (subRegex, mkRegex)
 --------------------------------------------------------------------------------
 main :: IO ()
@@ -37,19 +41,20 @@ runHakyll = hakyll $ do
           constField "root" (siteRoot siteConf) `mappend`
           constField "gaId" (siteGaId siteConf) `mappend`
           constField "feedUrl" "/atom.xml" `mappend`
+          metaDescriptionField `mappend`
           defaultCtxWithTimeHash
     let postCtx =
             deIndexedUrlField "url" `mappend`
-            dateField "date" "%B %e, %Y" `mappend`
+            dateFieldWith ruTimeLocale "date" "%-d %B %Y" `mappend`
             dateField "datetime" "%Y-%m-%d" `mappend`
             siteCtx
     let tagsCtx tags =
-            tagsField "prettytags" tags `mappend`
+            tagLinksField "prettytags" tags `mappend`
             postCtx
     let homeCtx tags list =
             constField "posts" list `mappend`
             constField "title" "Начало начал" `mappend`
-            field "taglist" (\_ -> renderTagList tags) `mappend`
+            field "taglist" (\_ -> renderTagCloud' tags) `mappend`
             siteCtx
     let allPostsCtx =
             constField "title" "Все заметки" `mappend`
@@ -62,6 +67,10 @@ runHakyll = hakyll $ do
 
     -- Build tags
     tags <- buildTags "posts/*" (fromCapture "tags/*.html")
+
+    match "js/*" $ do
+        route   idRoute
+        compile copyFileCompiler
 
     match "images/*" $ do
         route   idRoute
@@ -159,7 +168,7 @@ youtubeFilter x = subRegex regex x result
     regex = mkRegex "<p>https?://www\\.youtube\\.com/watch\\?v=([A-Za-z0-9_-]+)</p>"
     result = "<div class=\"video-wrapper\">\
                 \<div class=\"video-container\">\
-                  \<iframe src=\"//www.youtube.com/embed/\\1\" frameborder=\"0\" allowfullscreen/>\
+                  \<iframe src=\"https://www.youtube.com/embed/\\1\" title=\"YouTube\" loading=\"lazy\" allow=\"accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen\" allowfullscreen></iframe>\
                 \</div>\
              \</div>";
 --------------------------------------------------------------------------------
@@ -172,11 +181,12 @@ pandocCustomCompiler withTOC = do
             compileTemplate
             "" $
             "\n$if(toc)$"
-            <> "\n<nav id=\"toc\" role=\"doc-toc\">"
-            <> "\n<strong>Содержание</strong>"
-            <> "\n<label for=\"contents\">⊕</label>"
-            <> "\n<input type=\"checkbox\" id=\"contents\">"
+            <> "\n<nav id=\"toc\" class=\"toc\" aria-labelledby=\"toc-title\">"
+            <> "\n<details class=\"toc__details\">"
+            <> "\n<summary class=\"toc__summary\"><span id=\"toc-title\">Содержание</span>"
+            <> "<svg class=\"toc__chevron\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\"/></svg></summary>"
             <> "\n$toc$"
+            <> "\n</details>"
             <> "\n</nav>"
             <> "\n$endif$"
             <> "\n$body$"
@@ -192,7 +202,7 @@ pandocCustomCompiler withTOC = do
 
         let writerOptions = defaultHakyllWriterOptions
                 { writerExtensions = newExtensions
-                , writerHTMLMathMethod = MathJax ""
+                , writerMathMethod = MathJax ""
                 , writerTableOfContents = withTOC
                 , writerTemplate = tmpl
                 }
@@ -200,7 +210,57 @@ pandocCustomCompiler withTOC = do
         pandocCompilerWithTransform
             defaultHakyllReaderOptions
             writerOptions
-            usingSideNotes
+            (usingSideNotes . walk wrapTables . walk lazyImages)
+
+--------------------------------------------------------------------------------
+-- Wrap every table in a scroll container so wide tables never widen the page.
+wrapTables :: Block -> Block
+wrapTables t@(Table {}) = Div ("", ["table-wrap"], [("tabindex", "0"), ("role", "region"), ("aria-label", "Таблица")]) [t]
+wrapTables b            = b
+
+-- Let the browser defer offscreen images.
+lazyImages :: Inline -> Inline
+lazyImages (Image (i, cls, kvs) alt target) =
+    Image (i, cls, addIfMissing "decoding" "async" (addIfMissing "loading" "lazy" kvs)) alt target
+  where addIfMissing k v xs = if any ((== k) . fst) xs then xs else xs ++ [(k, v)]
+lazyImages x = x
+
+--------------------------------------------------------------------------------
+-- Russian month names in the genitive case: "20 октября 2014".
+ruTimeLocale :: TimeLocale
+ruTimeLocale = defaultTimeLocale
+    { months =
+        [ ("января", "янв"), ("февраля", "фев"), ("марта", "мар")
+        , ("апреля", "апр"), ("мая", "мая"), ("июня", "июн")
+        , ("июля", "июл"), ("августа", "авг"), ("сентября", "сен")
+        , ("октября", "окт"), ("ноября", "ноя"), ("декабря", "дек")
+        ]
+    }
+
+--------------------------------------------------------------------------------
+-- Tag links for a post, without Hakyll's English "All pages tagged" titles.
+tagLinksField :: String -> Tags -> Context a
+tagLinksField key tags = field key $ \item -> do
+    ts <- getTags (itemIdentifier item)
+    links <- forM ts $ \t -> do
+        r <- getRoute (tagsMakeId tags t)
+        return $ case r of
+            Nothing -> escapeHtml t
+            Just u  -> "<a class=\"tag\" rel=\"tag\" href=\"" ++ toUrl u ++ "\">" ++ escapeHtml t ++ "</a>"
+    return $ intercalate " " links
+
+-- Escaped copy of the "description" metadata, safe inside an attribute.
+metaDescriptionField :: Context a
+metaDescriptionField = field "metaDescription" $ \item -> do
+    d <- getMetadataField (itemIdentifier item) "description"
+    maybe (noResult "no description") (return . escapeHtml) d
+
+renderTagCloud' :: Tags -> Compiler String
+renderTagCloud' = renderTags render (intercalate " ")
+  where
+    render tag url count _ _ =
+        "<a class=\"tag\" rel=\"tag\" href=\"" ++ url ++ "\">" ++ escapeHtml tag
+        ++ "<span class=\"tag__count\">" ++ show count ++ "</span></a>"
 
 --------------------------------------------------------------------------------
 stripIndex :: String -> String

@@ -1,10 +1,8 @@
 # Stage 1: Builder
-FROM haskell:9.10.1-bullseye AS builder
+FROM haskell:9.12.4-bookworm AS builder
 
-# Install system dependencies required by Hakyll
-RUN apt-get update && apt-get install -y \
-    libgmp-dev \
-    && rm -rf /var/lib/apt/lists/*
+# libgmp-dev, required by GHC, is already part of the haskell image.
+
 
 # Set the working directory inside the container
 WORKDIR /app
@@ -30,22 +28,22 @@ RUN --mount=type=cache,target=/root/.cabal \
     cabal install --overwrite-policy=always --install-method=copy --installdir=/usr/local/bin/
 
 # Stage 2: Final Image
-FROM debian:bullseye-slim
+# Same Debian release as the builder, so the binary finds a matching glibc.
+FROM debian:bookworm-slim
 
-# Install runtime dependencies
-RUN apt-get update && apt-get install -y \
+# Runtime dependencies: GMP for the site binary; curl/ca-certificates only to fetch sass
+ARG SASS_VERSION=1.83.4
+RUN apt-get update && apt-get install -y --no-install-recommends \
     libgmp10 \
+    ca-certificates \
     curl \
+    && arch="$(dpkg --print-architecture)" \
+    && case "$arch" in amd64) sass_arch=x64 ;; arm64) sass_arch=arm64 ;; *) echo "unsupported arch $arch"; exit 1 ;; esac \
+    && curl -fsSL "https://github.com/sass/dart-sass/releases/download/${SASS_VERSION}/dart-sass-${SASS_VERSION}-linux-${sass_arch}.tar.gz" \
+       | tar -xz -C /opt \
+    && ln -s /opt/dart-sass/sass /usr/local/bin/sass \
+    && apt-get purge -y curl && apt-get autoremove -y \
     && rm -rf /var/lib/apt/lists/*
-
-# Install Node.js v18.x using NodeSource
-RUN curl -fsSL https://deb.nodesource.com/setup_18.x | bash - && \
-    apt-get install -y nodejs && \
-    rm -rf /var/lib/apt/lists/*
-
-# Install sass globally using npm
-RUN npm install -g sass && \
-    npm cache clean --force
 
 # Set the working directory in the final image
 WORKDIR /app

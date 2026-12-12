@@ -1,14 +1,13 @@
-<article>
-<header>
-<h1>$title$</h1>
-$if(author)$
-<p>Автор: <em>$author$</em></p>
-$endif$
-<p>Дата: <strong>$date$</strong></p>
-<p>Метки: $prettytags$</p>
+<article class="post">
+<header class="post__header">
+<h1 class="post__title">$title$</h1>
+<p class="post__meta">
+$if(author)$<span>$author$</span> · $endif$<time datetime="$datetime$">$date$</time>
+</p>
+<p class="post__tags">$prettytags$</p>
 </header>
 
-<section>
+<section class="post__body">
 $body$
 </section>
 </article>

@@ -1,36 +1,117 @@
 //
-// 1. Variables
+// 1. Tokens
 //
-$color-heading:            #666;
-$color-border:             #e5e5e5;
-$color-header-bg:          #f5f5f5;
-$color-hover:              #0097ac;
-$color-code-bg:            #f7f7f9;
-$color-linenumbers-border: #aaaaaa;
+// Light is the default; dark follows the system unless the reader picks a
+// theme with the toggle (stored as html[data-theme]).
 
-$font-body:    Verdana, sans-serif;
-$font-heading: Verdana, Tahoma, sans-serif;
-$font-code:    Menlo, Monaco, "DejaVu Sans Mono", Consolas, monospace;
-$font-like:    Arial;
+$font-body: Verdana, Geneva, "DejaVu Sans", sans-serif;
+$font-code: ui-monospace, Menlo, Monaco, "DejaVu Sans Mono", Consolas, monospace;
 
+$toc-width: 15rem;
+$toc-gap: 3rem;
+$measure: 68ch;
+$bp-sidebar: 64rem;
+
+@mixin light-tokens {
+  --bg: #ffffff;
+  --surface: #f5f5f5;
+  --surface-2: #fafafa;
+  --border: #e3e3e3;
+  --text: #1c1c1c;
+  --text-muted: #5c5c5c;
+  --heading: #555555;
+  --link: #0b57b0;
+  --link-hover: #00788a;
+  --link-underline: rgba(11, 87, 176, 0.35);
+  --code-bg: #f6f6f8;
+  --code-border: #e8e8ee;
+  --mark: #e8f1fc;
+  --focus: #0b57b0;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 6px 20px rgba(0, 0, 0, 0.1);
+  --scroll-shadow: rgba(0, 0, 0, 0.18);
+
+  --hl-kw: #007020;
+  --hl-dt: #902000;
+  --hl-num: #2f7d55;
+  --hl-str: #4070a0;
+  --hl-co: #5a8a96;
+  --hl-fu: #06287e;
+  --hl-err: #c00000;
+
+  color-scheme: light;
+}
+
+@mixin dark-tokens {
+  --bg: #17191c;
+  --surface: #202327;
+  --surface-2: #1c1e22;
+  --border: #33373d;
+  --text: #e3e3e3;
+  --text-muted: #a2a6ab;
+  --heading: #c4c7cb;
+  --link: #8ab8ff;
+  --link-hover: #5fd3e0;
+  --link-underline: rgba(138, 184, 255, 0.4);
+  --code-bg: #212429;
+  --code-border: #2e3238;
+  --mark: #24324a;
+  --focus: #8ab8ff;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.45);
+  --scroll-shadow: rgba(255, 255, 255, 0.16);
+
+  --hl-kw: #7fcf8a;
+  --hl-dt: #f0a07a;
+  --hl-num: #9bd8b4;
+  --hl-str: #8fb6e0;
+  --hl-co: #7f9ea6;
+  --hl-fu: #a9b8ff;
+  --hl-err: #ff7b7b;
+
+  color-scheme: dark;
+}
+
+:root {
+  @include light-tokens;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    @include dark-tokens;
+  }
+}
+
+:root[data-theme="dark"] {
+  @include dark-tokens;
+}
 
 //
-// 2. Base Styles
+// 2. Base
 //
-html,
-body {
-  margin: 0;
-  padding: 0;
-  height: 100%;
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
-  max-width: 70em;
-  min-width: 20em;
-  margin: auto;
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
   font-family: $font-body;
-  font-style: normal;
-  font-size: 11pt;
+  font-size: 0.9375rem; // 15px: Verdana runs large
+  line-height: 1.65;
+}
+
+::selection {
+  background: var(--mark);
 }
 
 h1,
@@ -39,328 +120,1216 @@ h3,
 h4,
 h5,
 h6 {
-  line-height: 1.1em;
-  font-family: $font-heading;
-  font-style: normal;
+  font-family: $font-body;
   font-weight: normal;
-  color: $color-heading;
+  line-height: 1.25;
+  color: var(--heading);
+  text-wrap: balance;
 }
 
-table {
-  border-collapse: collapse;
-  border: 1px solid $color-border;
-  margin-left: auto;
-  margin-right: auto;
+a {
+  color: var(--link);
+  text-decoration-color: var(--link-underline);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
 
-  td {
-    border: 1px solid $color-border;
-    padding: 4px;
-  }
-
-  th {
-    border: 1px solid $color-border;
-    padding: 6px;
+  &:hover {
+    color: var(--link-hover);
+    text-decoration-color: currentColor;
   }
 }
 
-p,
-ul,
-ol {
-  line-height: 1.6em;
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 2px;
 }
 
-p {
-  margin-bottom: 1.2em;
-  -webkit-hyphens: auto;
-  -moz-hyphens: auto;
-  -ms-hyphens: auto;
-  hyphens: auto;
-  color: black;
-  text-align: justify;
+img {
+  max-width: 100%;
+  height: auto;
 }
 
-pre {
-  padding: 5px;
-  overflow-x: auto;
+svg {
+  flex: none;
 }
 
 code,
 pre {
   font-family: $font-code;
-  background-color: $color-code-bg;
-  -webkit-border-radius: 3px;
-  -moz-border-radius: 3px;
+  font-size: 0.9em;
+}
+
+code {
+  background: var(--code-bg);
   border-radius: 3px;
+  padding: 0.1em 0.3em;
 }
 
-img {
-    max-width: 100%;
+pre {
+  background: var(--code-bg);
+  border: 1px solid var(--code-border);
+  border-radius: 4px;
+  padding: 0.75rem 1rem;
+  overflow-x: auto;
+  line-height: 1.5;
+
+  code {
+    background: none;
+    padding: 0;
+    font-size: inherit;
+  }
 }
 
-figure {
-    text-align: center;
+hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 2.5em 0;
 }
-figcaption {
-    font-size: 0.9rem;
+
+blockquote {
+  margin: 1.5em 0;
+  padding: 0.75em 1.25em;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-muted);
+
+  > :first-child {
+    margin-top: 0;
+  }
+  > :last-child {
+    margin-bottom: 0;
+  }
 }
 
 //
-// 3. Article Styles
+// 3. Site header and footer
 //
-article {
-  header {
-    margin-bottom: 2em;
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease-out;
 
-    p {
-      margin: 0.2em;
-      margin-left: 2em;
+  &.is-stuck {
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 4px 12px rgba(0, 0, 0, 0.06);
+  }
+
+  &.is-hidden {
+    transform: translateY(-100%);
+    box-shadow: none;
+  }
+}
+
+// Phones: one line for the title, a tighter icon row, so the header that
+// slides back in on scroll-up stays short.
+@media (max-width: 30rem) {
+  .site-header .site-header__inner {
+    padding: 0.5rem 1rem 0.375rem;
+    gap: 0.125rem 1rem;
+  }
+
+  .site-header .site-title {
+    font-size: 1.125rem;
+  }
+
+  .site-header .site-links {
+    margin-left: -0.5rem;
+
+    a,
+    button {
+      width: 2.375rem;
+      height: 2.375rem;
+    }
+
+    svg {
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+  }
+}
+
+.site-header__inner {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0.75rem 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+}
+
+.site-title {
+  font-size: clamp(1.25rem, 1rem + 1.6vw, 2rem);
+  line-height: 1.2;
+  color: var(--text);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--link-hover);
+  }
+}
+
+.site-links {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+  margin-right: -0.5rem;
+
+  a,
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 6px;
+    color: var(--text);
+    transition: color 0.15s ease-out, background-color 0.15s ease-out;
+
+    &:hover {
+      color: var(--link-hover);
+      background: var(--bg);
     }
   }
 
-  h1 {
-    font-size: 1.8em;
-    margin-bottom: 0.2em;
+  svg {
+    width: 1.375rem;
+    height: 1.375rem;
+    fill: currentColor;
+  }
+}
+
+.theme-toggle {
+  margin-left: 0.375rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  position: relative;
+
+  &::before {
+    content: "";
+    position: absolute;
+    left: -0.25rem;
+    top: 25%;
+    bottom: 25%;
+    border-left: 1px solid var(--border);
+  }
+
+  svg {
+    fill: none !important;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .theme-toggle__sun {
+    display: none;
+  }
+
+  &[aria-pressed="true"] {
+    .theme-toggle__sun {
+      display: block;
+    }
+    .theme-toggle__moon {
+      display: none;
+    }
+  }
+}
+
+.site-main {
+  flex: 1 0 auto;
+  width: 100%;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 3rem;
+}
+
+.site-footer {
+  border-top: 1px solid var(--border);
+  padding: 1rem 1.25rem;
+  text-align: center;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+//
+// 4. Listings: home, all posts, tag pages
+//
+.listing {
+  max-width: $measure;
+}
+
+.listing__title {
+  font-size: 1.75rem;
+  margin: 0 0 1.5rem;
+}
+
+.listing__heading {
+  font-size: 1.375rem;
+  margin: 2.5rem 0 1rem;
+
+  &:first-child {
+    margin-top: 0;
+  }
+}
+
+.post-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.post-list__item {
+  padding: 0.875rem 0;
+  border-bottom: 1px solid var(--border);
+
+  &:first-child {
+    padding-top: 0;
+  }
+}
+
+.post-list__title {
+  font-size: 1.0625rem;
+  line-height: 1.4;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.post-list__date {
+  display: block;
+  margin-top: 0.125rem;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.post-list__desc {
+  margin: 0.375rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+.listing__more {
+  margin: 1.25rem 0 0;
+}
+
+.tag-cloud,
+.post__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3em;
+  padding: 0.15em 0.6em;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--text);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--link-hover);
+    border-color: currentColor;
+  }
+}
+
+.tag__count {
+  color: var(--text-muted);
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+}
+
+//
+// 5. Article
+//
+.post__header {
+  max-width: $measure;
+  margin-bottom: 2rem;
+}
+
+.post__title {
+  font-size: clamp(1.625rem, 1.2rem + 1.8vw, 2.25rem);
+  line-height: 1.2;
+  margin: 0 0 0.75rem;
+}
+
+.post__meta {
+  margin: 0 0 0.75rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.post__tags {
+  margin: 0;
+}
+
+.post__body {
+  max-width: $measure;
+
+  p {
+    margin: 0 0 1.15em;
+    hyphens: auto;
+    -webkit-hyphens: auto;
+    text-align: left;
+  }
+
+  ul,
+  ol {
+    margin: 0 0 1.15em;
+    padding-left: 1.5em;
+  }
+
+  li + li,
+  li > ul,
+  li > ol {
+    margin-top: 0.3em;
+  }
+
+  li > ul,
+  li > ol {
+    margin-bottom: 0;
+  }
+
+  h2,
+  h3,
+  h4 {
+    position: relative;
+    // The header may slide back in over an anchor target.
+    scroll-margin-top: calc(var(--header-h, 0px) + 1rem);
   }
 
   h2 {
-    font-size: 1.5em;
+    font-size: 1.5rem;
+    margin: 2.2em 0 0.6em;
+  }
+
+  h3 {
+    font-size: 1.2rem;
+    margin: 1.9em 0 0.5em;
+  }
+
+  h4 {
+    font-size: 1.05rem;
+    margin: 1.6em 0 0.4em;
+  }
+
+  > :first-child,
+  .toc + * {
+    margin-top: 0;
+  }
+}
+
+// Justified text reads well only on a full-width desktop column.
+@media (min-width: 48rem) {
+  .post__body p {
+    text-align: justify;
+  }
+}
+
+.heading-anchor {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-left: 0.35em;
+  padding: 0.15em;
+  color: var(--text-muted);
+  opacity: 0;
+  transition: opacity 0.15s ease-out;
+
+  svg {
+    width: 0.8em;
+    height: 0.8em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  h2:hover > &,
+  h3:hover > &,
+  h4:hover > &,
+  &:focus-visible {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    display: none;
+  }
+}
+
+figure {
+  margin: 1.75em 0;
+  text-align: center;
+
+  img {
+    display: block;
+    margin: 0 auto;
+    border-radius: 3px;
+  }
+}
+
+figcaption {
+  margin-top: 0.5em;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+// Math: long display formulas scroll on their own instead of widening the page.
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25em 0 0.35em;
+  margin: 1em 0;
+}
+
+.katex {
+  font-size: 1.08em;
+}
+
+//
+// 6. Tables
+//
+.table-wrap {
+  margin: 1.5em 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  // Edge shadows hint that the table scrolls sideways.
+  background:
+    linear-gradient(to right, var(--bg) 30%, transparent) left / 2.5rem 100% no-repeat local,
+    linear-gradient(to left, var(--bg) 30%, transparent) right / 2.5rem 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, var(--scroll-shadow), transparent) left / 0.75rem 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, var(--scroll-shadow), transparent) right / 0.75rem 100% no-repeat scroll;
+
+  table {
+    width: 100% !important;
+    margin: 0;
+    border: 0;
+  }
+}
+
+table {
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+
+  th,
+  td {
+    padding: 0.5em 0.75em;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+    text-align: left;
+    min-width: 5.5em;
+  }
+
+  th + th,
+  td + td {
+    border-left: 1px solid var(--border);
+  }
+
+  thead th {
+    background: var(--surface);
+    color: var(--text);
+    font-weight: bold;
+    vertical-align: bottom;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  tbody tr:nth-child(even) {
+    background: var(--surface-2);
+  }
+
+  caption {
+    caption-side: bottom;
+    padding: 0.5em;
+    font-size: 0.8125rem;
+    color: var(--text-muted);
+  }
+}
+
+// Comparison tables (4+ columns): keep the row labels in view while scrolling.
+.table-wrap table:has(tr > :nth-child(4)) {
+  th:first-child,
+  td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--bg);
+    box-shadow: 1px 0 0 var(--border);
+  }
+
+  thead th:first-child {
+    background: var(--surface);
+  }
+
+  tbody tr:nth-child(even) td:first-child {
+    background: var(--surface-2);
+  }
+}
+
+// Pandoc's highlighted code renders as its own table; keep it plain.
+table.sourceCode,
+.sourceCode table {
+  font-size: inherit;
+
+  td,
+  th {
+    min-width: 0;
+    border: 0;
+    padding: 0;
   }
 }
 
 //
-// 4. Layout: Wrapper, Header, Content, Footer
+// 7. Pandoc source code
 //
-#wrapper {
-  min-height: 100%;
+div.sourceCode {
+  margin: 1.25em 0;
+}
+
+pre.sourceCode {
+  margin: 0;
+}
+
+pre > code.sourceCode > span {
+  display: inline-block;
+  min-width: 100%;
+  min-height: 1.5em; // empty lines keep their height (and their line number)
+  vertical-align: top;
+}
+
+// Copy button (added by site.js) in the top-right corner of code blocks.
+.has-copy {
   position: relative;
 }
 
-#header {
-  border-bottom: 1px solid $color-border;
-  background-color: $color-header-bg;
-  display: table;
-  width: 100%;
-  height: 4em;
-  overflow: hidden;
-  padding: 0 0.5em;
+.code-block {
+  margin: 1.25em 0;
 
-  .header-logo,
-  .header-links {
-    display: inline-block;
+  pre {
     margin: 0;
-    padding: 0;
-    height: 3em;
-    display: table-cell;
-    vertical-align: middle;
-
-    a {
-      color: #000;
-      text-decoration: none;
-
-      &:hover {
-        color: $color-hover;
-        text-decoration: none;
-      }
-    }
-  }
-
-  .header-logo {
-    h1 {
-      font-size: 2.2em;
-      color: black;
-      margin: 0;
-      padding: 0;
-    }
-  }
-
-  .header-links {
-    text-align: right;
   }
 }
 
-#content {
-  padding-top: 0;
-  padding-left: 1em;
-  padding-right: 1em;
-  padding-bottom: 2em; // matches footer height
-}
-
-#footer {
-  text-align: center;
-  border-top: 1px solid $color-border;
-  width: 100%;
-  height: 2em; // footer height
+.code-copy {
   position: absolute;
-  bottom: 0;
-  left: 0;
+  top: 0.375rem;
+  right: 0.375rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2rem;
+  padding: 0 0.625rem;
+  border: 1px solid var(--code-border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.75rem;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease-out, color 0.15s ease-out, border-color 0.15s ease-out;
+
+  svg {
+    width: 0.9375rem;
+    height: 0.9375rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .has-copy:hover &,
+  &:focus-visible,
+  &.is-done {
+    opacity: 1;
+  }
+
+  &:hover {
+    color: var(--text);
+    border-color: var(--border);
+  }
+
+  &.is-done {
+    color: var(--hl-kw);
+  }
+
+  // Touch screens have no hover: keep a compact, always-visible icon.
+  @media (hover: none) {
+    opacity: 1;
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+    justify-content: center;
+    padding: 0;
+    top: 0.25rem;
+    right: 0.25rem;
+
+    &:not(.is-done) .code-copy__label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    &.is-done {
+      padding: 0 0.625rem;
+    }
+  }
 }
 
-//
-// 5. Pandoc Source Code Tables
-//
-/* Generated by pandoc. */
-table.sourceCode,
-tr.sourceCode,
-td.lineNumbers,
-td.sourceCode {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  vertical-align: baseline;
-  border: none;
-  background-color: $color-code-bg;
-}
+// Numbered listings (```{.cs .numberLines}): pandoc marks each line with an
+// empty anchor; draw the number in a gutter from a CSS counter.
+pre.numberSource {
+  padding-left: 0;
 
-table.sourceCode pre,
-pre.sourceCode {
-  margin: 0;
-  padding: 5px;
-  border: 0;
-  vertical-align: baseline;
-  border: none;
-  background-color: $color-code-bg;
+  code {
+    counter-reset: source-line 0;
+  }
+
+  code > span {
+    position: relative;
+    padding-left: 4em;
+    counter-increment: source-line;
+  }
+
+  code > span > a:first-child::before {
+    content: counter(source-line);
+    position: absolute;
+    left: 0;
+    width: 3em;
+    padding-right: 0.75em;
+    border-right: 1px solid var(--border);
+    text-align: right;
+    color: var(--text-muted);
+    text-decoration: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  code > span > a:first-child {
+    text-decoration: none;
+  }
 }
 
 td.lineNumbers {
-  border-right: 1px solid $color-linenumbers-border;
+  border-right: 1px solid var(--border);
   text-align: right;
-  color: $color-linenumbers-border;
+  color: var(--text-muted);
 }
 
 .sourceCode {
-  span.kw {
-    color: #007020;
+  span.kw,
+  span.cf,
+  span.im {
+    color: var(--hl-kw);
     font-weight: bold;
   }
   span.dt {
-    color: #902000;
+    color: var(--hl-dt);
   }
-  span.dv {
-    color: #40a070;
-  }
-  span.bn {
-    color: #40a070;
-  }
+  span.dv,
+  span.bn,
   span.fl {
-    color: #40a070;
+    color: var(--hl-num);
   }
-  span.ch {
-    color: #4070a0;
+  span.ch,
+  span.st,
+  span.ss,
+  span.vs {
+    color: var(--hl-str);
   }
-  span.st {
-    color: #4070a0;
-  }
-  span.co {
-    color: #60a0b0;
+  span.co,
+  span.an,
+  span.cv,
+  span.in,
+  span.do {
+    color: var(--hl-co);
     font-style: italic;
   }
-  span.ot {
-    color: #007020;
-  }
-  span.al {
-    color: red;
-    font-weight: bold;
+  span.ot,
+  span.op,
+  span.pp {
+    color: var(--hl-kw);
   }
   span.fu {
-    color: #06287e;
+    color: var(--hl-fu);
   }
-  span.re {
-    // intentionally empty
-  }
+  span.al,
   span.er {
-    color: red;
+    color: var(--hl-err);
     font-weight: bold;
   }
 }
 
 //
-// 6. TOC
+// 8. Table of contents
 //
-// Table of Contents
-// adapted from https://github.com/jez/pandoc-markdown-css-theme/blob/master/public/css/theme.css
-nav#toc {
-    margin-bottom: 20px;
+.toc {
+  margin: 0 0 2rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-2);
+  font-size: 0.875rem;
+  line-height: 1.45;
 
-    input {
-        display: none;
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  > details > ul {
+    padding: 0 0.5rem 0.75rem;
+  }
+
+  ul ul {
+    padding-left: 0.875rem;
+  }
+
+  li {
+    margin: 0;
+  }
+
+  a {
+    display: block;
+    padding: 0.3rem 0.5rem;
+    border-radius: 4px;
+    color: var(--text);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--link-hover);
+      background: var(--surface);
     }
 
-    label {
-        cursor: pointer;
+    &[aria-current] {
+      color: var(--link);
+      background: var(--mark);
+    }
+  }
+
+  ul ul a {
+    color: var(--text-muted);
+    font-size: 0.8125rem;
+  }
+
+  ul ul a[aria-current] {
+    color: var(--link);
+  }
+}
+
+.toc__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  list-style: none;
+  font-weight: bold;
+  color: var(--text);
+  border-radius: 6px;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &:hover {
+    color: var(--link-hover);
+  }
+}
+
+.toc__chevron {
+  width: 1.125rem;
+  height: 1.125rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.2s ease-out;
+
+  details[open] > summary > & {
+    transform: rotate(180deg);
+  }
+}
+
+// Long contents: subsections only under the part being read.
+.toc--compact ul ul {
+  display: none;
+}
+
+.toc--compact li.is-open > ul {
+  display: block;
+}
+
+// Desktop: contents in a sticky column left of the text.
+@media (min-width: $bp-sidebar) {
+  .post:has(.toc) {
+    display: grid;
+    grid-template-columns: $toc-width minmax(0, $measure);
+    column-gap: $toc-gap;
+    align-items: start;
+
+    > .post__header {
+      grid-column: 2;
     }
 
-    ul {
-        display: block;
-        padding-left: 1.5rem;
-        margin-bottom: 0;
-
-        a {
-            font-weight: 400;
-        }
+    > .post__body {
+      display: contents;
     }
 
-    > ul {
-        display: none;
-        margin-left: 0;
+    .post__body > * {
+      grid-column: 2;
+      max-width: $measure;
     }
 
-    > input:checked + ul {
-        display: block;
+    .post__body > .toc {
+      grid-column: 1;
+      grid-row: 2 / span 2000;
+    }
+  }
+
+  .toc--sidebar {
+    position: sticky;
+    top: calc(var(--header-offset, 0px) + 1rem);
+    max-height: calc(100vh - var(--header-offset, 0px) - 2rem);
+    transition: top 0.3s cubic-bezier(0.16, 1, 0.3, 1), max-height 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin: 0;
+    background: none;
+    border: 0;
+    border-right: 1px solid var(--border);
+    border-radius: 0;
+    padding-right: 0.5rem;
+    scrollbar-width: thin;
+
+    .toc__summary {
+      padding: 0 0.5rem 0.5rem;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      cursor: default;
+      pointer-events: none;
     }
 
-    @media print {
-        label {
-            display: none;
-        }
-
-        > input + ul {
-            display: block;
-        }
+    .toc__chevron {
+      display: none;
     }
 
-    @media screen and (min-width: 1863px) {
-        top: 20vh;
-        position: sticky;
-
-        float: left;
-        clear: left;
-        margin-left: -45%;
-        width: 35%;
-        margin-bottom: 1.5rem;
-        padding-left: 1.5rem;
-        overflow-y: auto;
-
-        label {
-            display: none;
-        }
-
-        > input + ul {
-            display: block;
-        }
+    > details > ul {
+      padding: 0;
     }
+  }
+}
+
+// Mobile: floating button and bottom sheet.
+.toc-fab {
+  position: fixed;
+  right: 1rem;
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: min(20rem, calc(100vw - 2rem));
+  min-height: 2.75rem;
+  padding: 0 1rem 0 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(0.75rem);
+  pointer-events: none;
+  transition: opacity 0.2s ease-out, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+
+  &.is-visible {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+
+  svg {
+    width: 1.125rem;
+    height: 1.125rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  @media (min-width: $bp-sidebar) {
+    display: none;
+  }
+}
+
+.toc-fab__label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.toc-sheet {
+  width: 100%;
+  max-width: 36rem;
+  max-height: 75vh;
+  margin: auto auto 0;
+  padding: 0 0 env(safe-area-inset-bottom);
+  border: 1px solid var(--border);
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.9375rem;
+  overflow: hidden;
+  flex-direction: column;
+
+  &[open] {
+    display: flex;
+    animation: sheet-in 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  &::backdrop {
+    background: rgba(0, 0, 0, 0.4);
+  }
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0 0.5rem 1rem;
+    overflow-y: auto;
+  }
+
+  ul ul {
+    padding: 0 0 0 0.875rem;
+  }
+
+  a {
+    display: block;
+    padding: 0.55rem 0.75rem;
+    border-radius: 6px;
+    color: var(--text);
+    text-decoration: none;
+
+    &[aria-current] {
+      color: var(--link);
+      background: var(--mark);
+    }
+  }
+
+  ul ul a {
+    color: var(--text-muted);
+    font-size: 0.875rem;
+  }
+}
+
+.toc-sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.5rem 0.5rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 0.5rem;
+}
+
+.toc-sheet__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+
+  svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
 }
 
 //
-// 7. Youtube enbedded video
+// 9. YouTube embeds
 //
-.video-container {
-    position: relative;
-    padding-bottom: 56.25%;
-    padding-top: 30px;
-    height: 0;
-    overflow: hidden;
-
-    iframe,
-    object,
-    embed {
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-    }
-}
-
 .video-wrapper {
-    max-width: 100%;
+  margin: 1.75em 0;
+}
+
+.video-container {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--surface);
+
+  iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+}
+
+//
+// 10. Sidenotes (pandoc-sidenote): inline toggles on narrow screens,
+// notes in the right margin when there is room.
+//
+.sidenote-wrapper {
+  display: inline;
+}
+
+input.margin-toggle {
+  display: none;
+}
+
+label.sidenote-number {
+  display: inline;
+  cursor: pointer;
+}
+
+label.sidenote-number::after,
+.sidenote::before {
+  counter-increment: none;
+  font-size: 0.75em;
+  vertical-align: super;
+  line-height: 0;
+  color: var(--link);
+}
+
+.post__body {
+  counter-reset: sidenote-counter;
+}
+
+label.sidenote-number {
+  counter-increment: sidenote-counter;
+}
+
+label.sidenote-number::after {
+  content: counter(sidenote-counter);
+  padding-left: 0.1em;
+}
+
+.sidenote::before {
+  content: counter(sidenote-counter) " ";
+}
+
+.sidenote,
+.marginnote {
+  display: none;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+  text-align: left;
+}
+
+input.margin-toggle:checked + .sidenote,
+input.margin-toggle:checked + .marginnote {
+  display: block;
+  margin: 0.75em 0;
+  padding: 0.5em 0.75em;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+@media (min-width: 90rem) {
+  .sidenote,
+  .marginnote {
+    display: block;
+    float: right;
+    clear: right;
+    width: 14rem;
+    margin-right: -17rem;
+    margin-top: 0.2em;
+  }
+
+  input.margin-toggle:checked + .sidenote,
+  input.margin-toggle:checked + .marginnote {
+    margin: 0.2em -17rem 0 0;
+    padding: 0;
+    background: none;
+    border: 0;
+  }
+
+  label.sidenote-number {
+    cursor: default;
+  }
+}
+
+//
+// 11. Comments
+//
+.post ~ section {
+  max-width: $measure;
+}
+
+@media (min-width: $bp-sidebar) {
+  .post:has(.toc) ~ section {
+    margin-left: $toc-width + $toc-gap;
+  }
+}
+
+#disqus_thread {
+  margin-top: 3rem;
+}
+
+.dsq-brlink {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
 }
