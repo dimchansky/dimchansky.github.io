@@ -2860,3 +2860,150 @@ time,
     font-size: 0.9375rem;
   }
 }
+
+//
+// 13. Atlas finish: the last pre-atlas pieces brought onto the sheet
+//
+.route-scale__tick--quiet {
+  color: transparent;
+}
+
+// Quotes: no grey box; ruled above and below like a formula band.
+blockquote {
+  padding: 0.75em 0;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+}
+
+pre,
+code,
+.video-container {
+  border-radius: 0.125rem;
+}
+
+// Tables: hairline sheet, an ink rule under the header instead of a fill.
+.table-wrap {
+  border-color: var(--rule);
+  border-radius: 0;
+}
+
+table {
+  th,
+  td {
+    border-bottom-color: var(--rule);
+  }
+
+  th + th,
+  td + td {
+    border-left-color: var(--rule);
+  }
+
+  thead th {
+    background: var(--bg);
+    border-bottom: 2px solid var(--text);
+  }
+}
+
+.table-wrap table:has(tr > :nth-child(4)) thead th:first-child {
+  background: var(--bg);
+}
+
+// One look for tags everywhere: the square chip of the projects.
+.tag {
+  border-color: var(--rule);
+  border-radius: 0.1875rem;
+  background: var(--bg);
+}
+
+// Buttons on project pages: signs, not slabs.
+.button {
+  border-color: var(--text);
+  border-radius: 0.1875rem;
+
+  &:hover {
+    border-color: var(--text);
+  }
+}
+
+.button--primary {
+  border-top: 0.375rem solid var(--road);
+  background: var(--bg);
+  color: var(--text);
+  font-weight: 600;
+
+  &:hover {
+    border-color: var(--text);
+    border-top-color: var(--road);
+    background: var(--bg);
+    color: var(--link-hover);
+  }
+}
+
+// The projects filter notice is a sign too; yellow stays for "you are here".
+.projects__filter {
+  border: 1px solid var(--rule);
+  border-top: 0.375rem solid var(--road);
+  background: var(--bg);
+}
+
+.chip.is-active {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--bg);
+}
+
+// Phones: the contents box is a ruled band, the button and sheet are signs.
+@media (max-width: #{$bp-sidebar - 0.0625rem}) {
+  .toc {
+    border: 0;
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+    border-radius: 0;
+    background: none;
+  }
+
+  .toc__summary {
+    padding-left: 0;
+    padding-right: 0;
+    border-radius: 0;
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+}
+
+.toc a {
+  border-radius: 0.125rem;
+}
+
+.toc-fab {
+  border: 1.5px solid var(--text);
+  border-top: 0.375rem solid var(--road);
+  border-radius: 0.1875rem;
+  box-shadow: none;
+}
+
+.toc-sheet {
+  border-top: 0.375rem solid var(--road);
+  border-radius: 0;
+}
+
+// Project names without a picture: no blank sheets on phones, as on /projects/.
+@media (max-width: 36rem) {
+  .mini-card__cover--text {
+    display: none;
+  }
+}
+
+// A subheading right under a heading belongs to it.
+.post__body h2 + h3 {
+  margin-top: 0.5em;
+}
+
+.site-header.is-stuck {
+  box-shadow: none;
+}
