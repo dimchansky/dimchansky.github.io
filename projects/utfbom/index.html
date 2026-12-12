@@ -15,7 +15,7 @@
 			} catch (e) {}
 		})();
 	</script>
-	<link rel="stylesheet" href="../../css/main.min.css?v=3396b6" />
+	<link rel="stylesheet" href="../../css/main.min.css?v=1ae3e5" />
 	<link rel="alternate" type="application/atom+xml" title="Непутёвые заметки Димчанского" href="../../atom.xml" />
 
 	<!-- Google tag (gtag.js) -->
@@ -28,7 +28,7 @@
 	</script>
 
 	
-	<script defer src="../../js/site.js?v=3396b6"></script>
+	<script defer src="../../js/site.js?v=1ae3e5"></script>
 </head>
 <body>
 	<header class="site-header">
@@ -69,7 +69,8 @@
 <section class="post__body">
 
 <p>Пакет для Go, который определяет метку порядка байтов (BOM) в начале <code>io.Reader</code> и убирает её. Понимает UTF-8, UTF-16 и UTF-32. Самый популярный из моих репозиториев.</p>
-<!-- Черновик: можно добавить, из-за какой задачи он появился. -->
+<p>Я тренировался писать на Go, читал файл, скачанный из интернета, и наткнулся в его начале на эти лишние байты. Тогда я сразу написал под это небольшой пакет.</p>
+<p>Задача была мне знакома. В 2015 году я уже делал то же самое для Haskell: добавил в библиотеку <a href="https://github.com/snoyberg/conduit">conduit</a> функцию <code>detectUtf</code>, которая определяет кодировку по BOM и убирает его (<a href="https://github.com/snoyberg/conduit/commit/8246782945b470e1c08865d79802ab44beaa8865">коммит</a>), а потом поправил пару крайних случаев: пустые строки после BOM и потоки короче четырёх байтов.</p>
 </section>
 
 
