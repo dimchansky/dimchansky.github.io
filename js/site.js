@@ -168,7 +168,8 @@
   var path = location.pathname;
   document.querySelectorAll(".site-nav a").forEach(function (a) {
     // href is relativized at build time; pathname is always absolute.
-    var section = /\/posts\.html$/.test(a.pathname) ? /^\/posts\b/ : /^\/projects\//;
+    var section = /\/posts\.html$/.test(a.pathname) ? /^\/posts\b/
+      : /^\/tags\//.test(a.pathname) ? /^\/tags\// : /^\/projects\//;
     if (section.test(path)) a.setAttribute("aria-current", "page");
   });
 
@@ -640,6 +641,42 @@
   });
 
   // ---------------------------------------------------------------------------
+  // Reading minutes: where each section starts on the way through the
+  // article, at an unhurried 180 words a minute. They mark the section
+  // headings like kilometre posts and the stops of the contents.
+  var WPM = 180;
+  var body = document.querySelector(".post__body");
+  var minuteOf = {};
+  var totalMinutes = 0;
+  if (body) {
+    var words = 0;
+    var countWords = function (el) {
+      var text = el.textContent;
+      // KaTeX keeps a MathML copy of every formula for screen readers.
+      el.querySelectorAll(".katex-mathml, script, style").forEach(function (m) {
+        text = text.replace(m.textContent, " ");
+      });
+      return (text.match(/\S+/g) || []).length;
+    };
+    Array.prototype.forEach.call(body.children, function (el) {
+      if (/^H[23]$/.test(el.tagName) && el.id) {
+        var at = Math.floor(words / WPM);
+        minuteOf[el.id] = at;
+        if (el.tagName === "H2") el.setAttribute("data-min", at + " мин");
+      }
+      if (el.id !== "toc") words += countWords(el);
+    });
+    totalMinutes = Math.max(1, Math.round(words / WPM));
+  }
+
+  function plural(n, one, few, many) {
+    var d = n % 10, h = n % 100;
+    if (d === 1 && h !== 11) return one;
+    if (d >= 2 && d <= 4 && (h < 12 || h > 14)) return few;
+    return many;
+  }
+
+  // ---------------------------------------------------------------------------
   // Table of contents.
   var toc = document.getElementById("toc");
   if (!toc) return;
@@ -653,6 +690,49 @@
   var headings = links.map(function (a) {
     return document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1)));
   });
+
+  // The contents as a route sheet: each stop shows its stretch in minutes.
+  links.forEach(function (a, i) {
+    var id = headings[i] && headings[i].id;
+    // Only the main stops carry minutes; subsections stay quiet.
+    if (!(id in minuteOf) || a.parentElement.parentElement !== list) return;
+    var from = minuteOf[id];
+    var to = totalMinutes;
+    for (var j = i + 1; j < headings.length; j++) {
+      if (headings[j] && headings[j].id in minuteOf && links[j].parentElement.parentElement === list) {
+        to = minuteOf[headings[j].id];
+        break;
+      }
+    }
+    var span = document.createElement("span");
+    span.className = "toc__min";
+    span.textContent = to > from ? from + "\u2013" + to + " мин" : from + " мин";
+    a.appendChild(span);
+  });
+  var total = document.createElement("p");
+  total.className = "toc__total";
+  total.textContent = totalMinutes + " " + plural(totalMinutes, "минута", "минуты", "минут") + " чтения";
+  details.appendChild(total);
+
+  // Where the reader stopped last time is flagged until they get there again.
+  var stopKey = "stop:" + location.pathname;
+  var stopped = -1;
+  try { stopped = parseInt(localStorage.getItem(stopKey), 10); } catch (e) {}
+  function setFlag(linkList, index) {
+    linkList.forEach(function (a, i) {
+      var flag = a.querySelector(".toc__flag");
+      if (i === index && !flag) {
+        flag = document.createElement("span");
+        flag.className = "toc__flag";
+        flag.textContent = "вы остановились здесь";
+        a.insertBefore(flag, a.querySelector(".toc__min"));
+      } else if (i !== index && flag) {
+        flag.remove();
+      }
+    });
+  }
+  if (!(stopped > 0 && stopped < links.length) || location.hash) stopped = -1;
+  setFlag(links, stopped);
 
   // Long contents only show the subsections of the current part.
   if (links.length > 14) toc.classList.add("toc--compact");
@@ -749,15 +829,72 @@
     activeIndex = index;
     mark(links, index);
     mark(sheetLinks, index);
+    if (stopped >= 0 && index >= stopped) {
+      stopped = -1;
+      setFlag(links, -1);
+      setFlag(sheetLinks, -1);
+    }
+    // Opening the article again at the top keeps the old stop; it moves on
+    // only once the reader goes past the first section.
+    try {
+      if (index > 0) localStorage.setItem(stopKey, String(index));
+    } catch (e) {}
     fabLabel.textContent = index >= 0 ? links[index].textContent : "Содержание";
     if (index >= 0 && wide.matches) keepVisible(links[index]);
   }
+
+  // Wide screens: a path scale in the right margin, one tick per section,
+  // filled up to where the reader is.
+  var scale = document.createElement("div");
+  scale.className = "route-scale";
+  scale.setAttribute("aria-hidden", "true");
+  scale.innerHTML = '<div class="route-scale__track"><div class="route-scale__done"></div></div>';
+  var track = scale.firstChild;
+  var done = track.firstChild;
+  var article = toc.closest(".post");
+  var ticks = [];
+  headings.forEach(function (h) {
+    if (!h || h.tagName !== "H2") return;
+    var t = document.createElement("span");
+    t.className = "route-scale__tick";
+    t.textContent = h.getAttribute("data-min") || "";
+    track.appendChild(t);
+    ticks.push({ el: t, h: h });
+  });
+  // Sidenotes own the right margin; the scale stays out of their way.
+  if (article && ticks.length && !article.querySelector(".sidenote")) article.appendChild(scale);
+
+  var span0 = 0, span1 = 1;
+  function measure() {
+    // The body is display: contents on wide screens, so measure its first
+    // and last blocks rather than the body itself.
+    var first = body.firstElementChild, last = body.lastElementChild;
+    if (!first) return;
+    var top = first.getBoundingClientRect().top + window.scrollY;
+    var bottom = last.getBoundingClientRect().bottom + window.scrollY;
+    span0 = top;
+    span1 = Math.max(top + 1, bottom - window.innerHeight * 0.75);
+    ticks.forEach(function (t) {
+      var y = t.h.getBoundingClientRect().top + window.scrollY;
+      var f = Math.min(1, Math.max(0, (y - span0) / (span1 - span0)));
+      t.el.style.top = (f * 100).toFixed(2) + "%";
+    });
+  }
+  function progress() {
+    var line = window.scrollY + window.innerHeight * 0.25;
+    var f = Math.min(1, Math.max(0, (line - span0) / (span1 - span0)));
+    done.style.transform = "scaleY(" + f.toFixed(4) + ")";
+  }
+  measure();
+  window.addEventListener("resize", function () { measure(); progress(); });
+  window.addEventListener("load", function () { measure(); progress(); });
 
   var ticking = false;
   window.addEventListener("scroll", function () {
     if (ticking) return;
     ticking = true;
-    requestAnimationFrame(function () { ticking = false; onScroll(); });
+    requestAnimationFrame(function () { ticking = false; onScroll(); progress(); });
   }, { passive: true });
   onScroll();
+  progress();
 })();
