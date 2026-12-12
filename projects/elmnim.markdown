@@ -6,7 +6,6 @@ year: 2014
 tags: elm, веб-приложение, игры
 repo: https://github.com/dimchansky/elmnim
 demo: https://dimchansky.github.io/elmnim/
-published: false
 ---
 
 ![elmnim](/images/projects/elmnim.jpg)

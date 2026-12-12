@@ -6,7 +6,6 @@ year: 2024
 tags: javascript, go, веб-приложение, навигация, геоданные, мотоцикл
 repo: https://github.com/dimchansky/best-biking-roads-explorer
 demo: https://dimchansky.github.io/best-biking-roads-explorer/
-published: false
 ---
 
 ![Карта мотоциклетных дорог](/images/projects/best-biking-roads-explorer.jpg)

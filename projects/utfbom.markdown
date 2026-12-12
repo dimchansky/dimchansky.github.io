@@ -5,7 +5,6 @@ group: Библиотеки на Go
 year: 2017
 tags: go
 repo: https://github.com/dimchansky/utfbom
-published: false
 ---
 
 Пакет для Go, который определяет метку порядка байтов (BOM) в начале `io.Reader` и убирает её. Понимает UTF-8, UTF-16 и UTF-32. Самый популярный из моих репозиториев.

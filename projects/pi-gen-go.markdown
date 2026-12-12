@@ -5,7 +5,6 @@ group: Библиотеки на Go
 year: 2020
 tags: go, алгоритмы, математика
 repo: https://github.com/dimchansky/pi-gen-go
-published: false
 ---
 
 Простой генератор цифр числа π, который выдаёт их по одной, сколько угодно долго. В основе неограниченный «капельный» алгоритм Джереми Гиббонса из статьи [Unbounded Spigot Algorithms for the Digits of Pi](https://www.cs.ox.ac.uk/jeremy.gibbons/publications/spigot.pdf), вариант на ряде Госпера: каждый шаг даёт ровно одну следующую цифру.

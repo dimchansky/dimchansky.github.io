@@ -5,7 +5,6 @@ group: Дороги и навигация
 year: 2026
 tags: javascript, веб-приложение, геоданные
 demo: https://dimchansky.github.io/degalukainos/
-published: false
 ---
 
 ![Карта цен на топливо в Литве](/images/projects/degalukainos.jpg)

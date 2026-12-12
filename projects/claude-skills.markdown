@@ -5,7 +5,6 @@ group: Машинное обучение и ИИ
 year: 2026
 tags: python, ии
 repo: https://github.com/dimchansky/claude-skills
-published: false
 ---
 
 Репозиторий с моими навыками и плагинами для [Claude Code](https://code.claude.com). Пока в нём один плагин, которым я пользуюсь сам: [youtube-transcript](https://github.com/dimchansky/claude-skills/tree/main/plugins/youtube-transcript).

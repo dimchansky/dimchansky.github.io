@@ -5,7 +5,6 @@ group: Игры и симуляторы
 year: 2022
 tags: go, игры
 repo: https://github.com/dimchansky/dcs-hmd
-published: false
 ---
 
 Нашлемный индикатор (HMD) для симулятора [DCS World](https://www.digitalcombatsimulator.com/), сделанный для вертолёта Ка-50. Он показывает шаг несущего винта, обороты винта и вертикальную скорость.

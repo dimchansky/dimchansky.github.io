@@ -6,7 +6,6 @@ year: 2026
 tags: typescript, веб-приложение, игры
 repo: https://github.com/dimchansky/netwars
 demo: https://dimchansky.github.io/netwars/
-published: false
 ---
 
 ![NetWars в браузере](/images/projects/netwars.jpg)

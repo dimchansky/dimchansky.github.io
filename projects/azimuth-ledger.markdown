@@ -6,7 +6,6 @@ year: 2026
 tags: typescript, веб-приложение, навигация
 repo: https://github.com/dimchansky/azimuth-ledger
 demo: https://dimchansky.github.io/azimuth-ledger/
-published: false
 ---
 
 ![Azimuth Ledger](/images/projects/azimuth-ledger.jpg)

@@ -7,7 +7,6 @@ tags: математика, лекции, c#, javascript
 demo: https://dimchansky.github.io/real-life-applications-of-mathematics/
 repo: https://github.com/dimchansky/real-life-applications-of-mathematics
 cover: /images/projects/real-life-applications-of-mathematics.jpg
-published: false
 ---
 
 Это слайды лекции, которую я читал в [Adform Academy](/posts/2013/07/09/real-life-applications-of-mathematics/) в 2013 году, а потом [в Каунасском технологическом университете](/posts/2014/12/31/real-life-applications-of-mathematics/). Слайды открываются прямо в браузере, листаются стрелками или пробелом, а на телефоне — касанием левого или правого края экрана.

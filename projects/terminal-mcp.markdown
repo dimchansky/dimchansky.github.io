@@ -5,7 +5,6 @@ group: Машинное обучение и ИИ
 year: 2026
 tags: go, ии
 repo: https://github.com/dimchansky/terminal-mcp
-published: false
 ---
 
 ![Панель terminal-mcp: чаты слева, команды выбранного чата и их результаты справа](https://raw.githubusercontent.com/dimchansky/terminal-mcp/HEAD/docs/images/dashboard.png)

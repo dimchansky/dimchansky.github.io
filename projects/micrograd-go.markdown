@@ -5,7 +5,6 @@ group: Машинное обучение и ИИ
 year: 2026
 tags: go, ии
 repo: https://github.com/dimchansky/micrograd-go
-published: false
 ---
 
 ![Границы классов, которые выучила сеть на задаче «две луны»](https://raw.githubusercontent.com/dimchansky/micrograd-go/HEAD/cmd/moons/moons.png)

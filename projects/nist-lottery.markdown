@@ -6,7 +6,6 @@ year: 2024
 tags: javascript, веб-приложение
 repo: https://github.com/dimchansky/nist-lottery
 demo: https://dimchansky.github.io/nist-lottery/
-published: false
 ---
 
 ![NIST Lottery](/images/projects/nist-lottery.jpg)
