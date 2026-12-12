@@ -16,7 +16,7 @@
 		})();
 	</script>
 	<link rel="preload" href="../../../../../fonts/golos-text-cyrillic.woff2" as="font" type="font/woff2" crossorigin />
-	<link rel="stylesheet" href="../../../../../css/main.min.css?v=4e2833" />
+	<link rel="stylesheet" href="../../../../../css/main.min.css?v=98eaea" />
 	<link rel="alternate" type="application/atom+xml" title="Непутёвые заметки Димчанского" href="../../../../../atom.xml" />
 
 	<!-- Google tag (gtag.js) -->
@@ -32,7 +32,7 @@
 	<!-- KaTeX: formulas are rendered at build time; only the styles and fonts load here -->
 	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous" />
 	
-	<script defer src="../../../../../js/site.js?v=4e2833"></script>
+	<script defer src="../../../../../js/site.js?v=98eaea"></script>
 </head>
 <body>
 	<header class="site-header">
@@ -793,21 +793,12 @@
 </section>
 </article>
 
-<section>
-    <div id="disqus_thread"></div>
-    <script type="text/javascript">
-        /* * * CONFIGURATION VARIABLES: EDIT BEFORE PASTING INTO YOUR WEBPAGE * * */
-        var disqus_shortname = 'dimchansky'; // required: replace example with your forum shortname
-
-        /* * * DON'T EDIT BELOW THIS LINE * * */
-        (function() {
-            var dsq = document.createElement('script'); dsq.type = 'text/javascript'; dsq.async = true;
-            dsq.src = '//' + disqus_shortname + '.disqus.com/embed.js';
-            (document.getElementsByTagName('head')[0] || document.getElementsByTagName('body')[0]).appendChild(dsq);
-        })();
-    </script>
-    <noscript>Please enable JavaScript to view the <a href="http://disqus.com/?ref_noscript">comments powered by Disqus.</a></noscript>
-    <a href="http://disqus.com" class="dsq-brlink">comments powered by <span class="logo-disqus">Disqus</span></a>		
+<section class="comments" aria-labelledby="comments-title">
+	<h2 class="comments__title" id="comments-title">Комментарии</h2>
+	<!-- giscus: comments live in GitHub Discussions of the site's repository;
+	     js/site.js loads the widget with these settings and the current theme. -->
+	<div class="giscus" data-repo="dimchansky/dimchansky.github.io" data-repo-id="MDEwOlJlcG9zaXRvcnkyNDg1NTExNQ==" data-category="Announcements" data-category-id="DIC_kwDOAXtCS84DNThk"></div>
+	<noscript><p class="comments__note">Комментарии работают через GitHub Discussions и требуют JavaScript.</p></noscript>
 </section>
 
 	</main>
