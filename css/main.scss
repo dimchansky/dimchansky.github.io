@@ -527,6 +527,92 @@ blockquote {
   font-variant-numeric: tabular-nums;
 }
 
+// Word cloud of tags: size and weight follow --w (0..1), set per tag.
+.word-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15em 0.6em;
+  margin: 0;
+  padding: 1rem 0;
+  list-style: none;
+  line-height: 1.1;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.word {
+  display: inline-block;
+  font-size: calc(0.9375rem + 2.1rem * var(--w, 0));
+  font-weight: calc(400 + 300 * var(--w, 0));
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  transition: transform 0.15s ease;
+
+  &:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 0.06em;
+    text-underline-offset: 0.12em;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &:hover {
+      transform: scale(1.06);
+    }
+  }
+}
+
+// The same tags laid out by js/tag-cloud.js on wide screens.
+.word-cloud-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0.5rem 0 1rem;
+  overflow: visible;
+
+  text {
+    fill: currentColor;
+    transition: opacity 0.15s ease;
+  }
+
+  &:hover a:not(:hover) text {
+    opacity: 0.45;
+  }
+
+  a:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+.word--c1 { color: var(--hl-kw); }
+.word--c2 { color: var(--link); }
+.word--c3 { color: var(--hl-dt); }
+.word--c4 { color: var(--hl-fu); }
+.word--c5 { color: var(--hl-num); }
+
+.listing__heading a {
+  color: inherit;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--link-hover);
+  }
+}
+
+.listing__crumb {
+  margin: 0 0 0.5rem;
+  font-size: 0.875rem;
+}
+
+.listing__lede {
+  margin: -0.75rem 0 1.75rem;
+  color: var(--text-muted);
+}
+
 //
 // 5. Article
 //

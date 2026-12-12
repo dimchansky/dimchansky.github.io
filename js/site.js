@@ -139,7 +139,7 @@
   var path = location.pathname;
   document.querySelectorAll(".site-nav a").forEach(function (a) {
     // href is relativized at build time; pathname is always absolute.
-    var section = /\/posts\.html$/.test(a.pathname) ? /^\/(posts|tags)\b/ : /^\/projects\//;
+    var section = /\/posts\.html$/.test(a.pathname) ? /^\/posts\b/ : /^\/projects\//;
     if (section.test(path)) a.setAttribute("aria-current", "page");
   });
 

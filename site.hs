@@ -75,7 +75,7 @@ runHakyll = hakyll $ do
     let homeCtx tags list =
             constField "posts" list `mappend`
             constField "title" "Начало начал" `mappend`
-            field "taglist" (\_ -> renderTagCloud' tags) `mappend`
+            field "taglist" (\_ -> tagCloud tags) `mappend`
             siteCtx
     let allPostsCtx =
             constField "title" "Все заметки" `mappend`
@@ -163,6 +163,19 @@ runHakyll = hakyll $ do
                 >>= relativizeUrls
                 >>= deIndexUrls
 
+
+    -- All tags, topics and technologies apart, sized by how much they gather.
+    create ["tags/index.html"] $ do
+        route idRoute
+        compile $ do
+            let ctx = constField "title" "Метки" `mappend`
+                      field "taglist" (\_ -> tagCloud tags) `mappend`
+                      siteCtx
+            makeItem ""
+                >>= loadAndApplyTemplate "templates/tags.html" ctx
+                >>= loadAndApplyTemplate "templates/default.html" ctx
+                >>= relativizeUrls
+                >>= deIndexUrls
 
     -- Post tags
     tagsRules tags $ \tag pattern -> do
@@ -530,12 +543,36 @@ metaDescriptionField = field "metaDescription" $ \item -> do
     d <- getMetadataField (itemIdentifier item) "description"
     maybe (noResult "no description") (return . escapeHtml) d
 
-renderTagCloud' :: Tags -> Compiler String
-renderTagCloud' = renderTags render (intercalate " ")
+-- A word cloud: the more entries a tag gathers, the bigger and bolder it is
+-- (log scale). The biggest tags sit in the middle of the run, smaller ones
+-- towards both ends; the colour comes from the tag's name, so it is stable.
+tagCloud :: Tags -> Compiler String
+tagCloud tags = do
+    let counts = [(t, length ids) | (t, ids) <- tagsMap tags]
+        ns = map snd counts
+        lo = fromIntegral (minimum (1 : ns)) :: Double
+        hi = fromIntegral (maximum (1 : ns)) :: Double
+        weight n | hi <= lo  = 0.5
+                 | otherwise = (log (fromIntegral n) - log lo) / (log hi - log lo)
+        -- Largest first, then dealt alternately to the left and right ends.
+        ranked = sortOn (\(t, n) -> (Down n, t)) counts
+        centred = reverse [x | (i, x) <- zip [0 :: Int ..] ranked, even i]
+               ++ [x | (i, x) <- zip [0 :: Int ..] ranked, odd i]
+        colour t = 1 + sum (map fromEnum t) `mod` 5
+        item (t, n) = do
+            r <- getRoute (tagsMakeId tags t)
+            let w = weight n
+                label = t ++ ": " ++ show n ++ " " ++ entries n
+            return $ "<li><a class=\"word word--c" ++ show (colour t) ++ "\" rel=\"tag\""
+                ++ " style=\"--w:" ++ show (fromIntegral (round (w * 100) :: Int) / 100 :: Double) ++ "\""
+                ++ " href=\"" ++ maybe "#" toUrl r ++ "\" title=\"" ++ escapeHtml label
+                ++ "\" aria-label=\"" ++ escapeHtml label ++ "\">" ++ escapeHtml t ++ "</a></li>"
+    items <- mapM item centred
+    return ("<ul class=\"word-cloud\">" ++ concat items ++ "</ul>")
   where
-    render tag url count _ _ =
-        "<a class=\"tag\" rel=\"tag\" href=\"" ++ url ++ "\">" ++ escapeHtml tag
-        ++ "<span class=\"tag__count\">" ++ show count ++ "</span></a>"
+    entries n | n `mod` 10 == 1 && n `mod` 100 /= 11 = "запись"
+              | n `mod` 10 `elem` [2, 3, 4] && n `mod` 100 `notElem` [12, 13, 14] = "записи"
+              | otherwise = "записей"
 
 --------------------------------------------------------------------------------
 stripIndex :: String -> String
