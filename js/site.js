@@ -878,6 +878,15 @@
       var y = t.h.getBoundingClientRect().top + window.scrollY;
       var f = Math.min(1, Math.max(0, (y - span0) / (span1 - span0)));
       t.el.style.top = (f * 100).toFixed(2) + "%";
+      t.f = f;
+    });
+    // Ticks closer than a label's height, or saying the same as the one
+    // above, keep their mark but drop the label.
+    var h = track.clientHeight, lastF = -1, lastText = null;
+    ticks.forEach(function (t) {
+      var quiet = lastF >= 0 && ((t.f - lastF) * h < 16 || t.el.textContent === lastText);
+      t.el.classList.toggle("route-scale__tick--quiet", quiet);
+      if (!quiet) { lastF = t.f; lastText = t.el.textContent; }
     });
   }
   function progress() {
