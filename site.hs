@@ -135,7 +135,7 @@ runHakyll = hakyll $ do
             pandocCustomCompiler imageSizes (maybe False (\bool -> bool == "true") toc)
                 >>= applyFilter youtubeFilter
                 >>= loadAndApplyTemplate "templates/post.html"        (tagsCtx tags)
-                >>= loadAndApplyTemplate "templates/disqus.html"      (tagsCtx tags)
+                >>= loadAndApplyTemplate "templates/comments.html"    (tagsCtx tags)
                 >>= loadAndApplyTemplate "templates/default.html"     (tagsCtx tags)
                 >>= relativizeUrls
                 >>= deIndexUrls

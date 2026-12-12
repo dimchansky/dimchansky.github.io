@@ -36,17 +36,46 @@
     });
   }
 
-  // Disqus picks its light/dark palette once, from the text color around it,
-  // so it has to be reloaded after the theme changes.
+  // ---------------------------------------------------------------------------
+  // Comments: giscus (GitHub Discussions). The widget is an iframe from
+  // giscus.app; it loads lazily, one discussion per page path, and follows
+  // the site theme.
+  function giscusTheme() {
+    return currentTheme() === "dark" ? "transparent_dark" : "light";
+  }
+
+  var giscusBox = document.querySelector(".comments .giscus");
+  if (giscusBox) {
+    var cfg = giscusBox.dataset;
+    var giscus = document.createElement("script");
+    giscus.src = "https://giscus.app/client.js";
+    giscus.async = true;
+    giscus.crossOrigin = "anonymous";
+    [
+      ["repo", cfg.repo],
+      ["repo-id", cfg.repoId],
+      ["category", cfg.category],
+      ["category-id", cfg.categoryId],
+      ["mapping", "pathname"],
+      ["strict", "1"],
+      ["reactions-enabled", "1"],
+      ["emit-metadata", "0"],
+      ["input-position", "top"],
+      ["theme", giscusTheme()],
+      ["lang", "ru"],
+      ["loading", "lazy"]
+    ].forEach(function (kv) { giscus.setAttribute("data-" + kv[0], kv[1]); });
+    document.body.appendChild(giscus);
+  }
+
+  // The giscus iframe takes a new theme by message, no reload needed.
   function reloadComments() {
-    if (!window.DISQUS || !document.getElementById("disqus_thread")) return;
-    var url = location.href.split("#")[0];
-    window.DISQUS.reset({
-      reload: true,
-      config: function () {
-        this.page.url = url;
-      }
-    });
+    var frame = document.querySelector("iframe.giscus-frame");
+    if (!frame) return;
+    frame.contentWindow.postMessage(
+      { giscus: { setConfig: { theme: giscusTheme() } } },
+      "https://giscus.app"
+    );
   }
 
   // ---------------------------------------------------------------------------
