@@ -7,7 +7,7 @@ tags: go, ии
 repo: https://github.com/dimchansky/micrograd-go
 ---
 
-![Границы классов, которые выучила сеть на задаче «две луны»](https://raw.githubusercontent.com/dimchansky/micrograd-go/HEAD/cmd/moons/moons.png)
+![Границы классов, которые выучила сеть на задаче «две луны»](/images/projects/micrograd-go.png)
 
 Я хотел повторить то, что Андрей Карпатый сделал на Python в [micrograd](https://github.com/karpathy/micrograd), и описать всё так, чтобы самому понять. Поэтому реализация на Go и написана так, чтобы её можно было читать сверху вниз.
 

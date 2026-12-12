@@ -7,7 +7,7 @@ tags: go, ии
 repo: https://github.com/dimchansky/terminal-mcp
 ---
 
-![Панель terminal-mcp: чаты слева, команды выбранного чата и их результаты справа](https://raw.githubusercontent.com/dimchansky/terminal-mcp/HEAD/docs/images/dashboard.png)
+![Панель terminal-mcp: чаты слева, команды выбранного чата и их результаты справа](/images/projects/terminal-mcp.png)
 
 С этим сервером ChatGPT, открытый на телефоне или в браузере, может выполнять команды на моём компьютере: запускать программы, работать с кодом и файлами, смотреть результаты. Удобно, когда хочется что-то сделать на компьютере, не садясь за него.
 
