@@ -9,11 +9,7 @@
 		<h2 class="home__heading" id="home-projects">Новые проекты</h2>
 		<ul class="mini-cards">
 			$for(projects)$
-			<li class="mini-card">
-				$if(thumb)$<img class="mini-card__cover" src="$thumb$" alt="" loading="lazy" decoding="async" width="800" height="500">$else$<div class="mini-card__cover mini-card__cover--text" aria-hidden="true"><span>$title$</span></div>$endif$
-				<a class="mini-card__title" href="$url$">$title$</a>
-				$if(description)$<p class="mini-card__desc">$description$</p>$endif$
-			</li>
+			$partial("templates/mini-card.html")$
 			$endfor$
 		</ul>
 		<p class="home__more"><a href="/projects/">Все проекты</a></p>

@@ -1,16 +1,22 @@
-<div class="listing">
+<div class="tag-page">
 	<p class="listing__crumb"><a href="/tags/">Все метки</a></p>
-	<h1 class="listing__title">$title$</h1>
-	$if(posts)$
-	<h2 class="listing__heading">Заметки</h2>
-	<ul class="post-list">
-		$posts$
-	</ul>
-	$endif$
-	$if(projects)$
-	<h2 class="listing__heading">Проекты</h2>
-	<ul class="post-list">
-		$projects$
-	</ul>
-	$endif$
+	<h1 class="listing__title tag-page__title">Метка <span class="tag-sign">$tag$</span></h1>
+	<div class="home">
+		$if(years)$
+		<section class="home__notes" aria-labelledby="tag-notes">
+			<h2 class="home__heading" id="tag-notes">Заметки</h2>
+			$partial("templates/route-years.html")$
+		</section>
+		$endif$
+		$if(projects)$
+		<section class="home__projects" aria-labelledby="tag-projects">
+			<h2 class="home__heading" id="tag-projects">Проекты</h2>
+			<ul class="mini-cards">
+				$for(projects)$
+				$partial("templates/mini-card.html")$
+				$endfor$
+			</ul>
+		</section>
+		$endif$
+	</div>
 </div>

@@ -2668,6 +2668,7 @@ time,
   height: auto;
   aspect-ratio: 16 / 10;
   object-fit: cover;
+  object-position: top center;
   border: 1px solid var(--rule);
   background: var(--surface);
 }
@@ -2810,4 +2811,52 @@ time,
 .projects__filter {
   border-radius: 0;
   border-left: 0.375rem solid var(--sign);
+}
+
+// Tag page: the tag stands on a route sign; notes run on the route, projects
+// sit beside them as on the home page, or fill the width when alone.
+.tag-sign {
+  display: inline-block;
+  margin-left: 0.25em;
+  padding: 0 0.375em;
+  border: 2px solid var(--text);
+  border-top: 0.5rem solid var(--road);
+  border-radius: 0.25rem;
+  font-family: $font-code;
+  font-size: 0.85em;
+  font-weight: 600;
+  line-height: 1.35;
+  vertical-align: 0.05em;
+}
+
+.tag-page__title {
+  margin-bottom: 2rem;
+}
+
+.tag-page .home:not(:has(.home__notes)) {
+  grid-template-columns: minmax(0, 1fr);
+
+  .mini-cards {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  }
+}
+
+// A project without a picture: a blank map sheet with its name on a sign.
+.mini-card__cover--text {
+  background-color: var(--surface);
+  background-image:
+    linear-gradient(var(--rule) 1px, transparent 1px),
+    linear-gradient(90deg, var(--rule) 1px, transparent 1px);
+  background-size: 1.5rem 1.5rem;
+  background-position: -1px -1px;
+
+  span {
+    padding: 0.25rem 0.625rem;
+    border: 2px solid var(--text);
+    border-top: 0.375rem solid var(--road);
+    border-radius: 0.1875rem;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 0.9375rem;
+  }
 }

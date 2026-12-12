@@ -82,12 +82,6 @@ runHakyll = hakyll $ do
     let allPostsCtx =
             constField "title" "Все заметки" `mappend`
             postCtx
-    let postList tags pattern preprocess' = do
-            postItemTpl <- loadBody "templates/postitem.html"
-            posts <- loadAll pattern
-            processed <- preprocess' posts
-            applyTemplateList postItemTpl (tagsCtx tags) processed
-
     -- Build tags
     tags <- buildTags (postsPat .||. projectsPat) (fromCapture "tags/*.html")
 
@@ -100,6 +94,11 @@ runHakyll = hakyll $ do
     let cardCtx =
             field "cover" coverField `mappend`
             projectCtx
+    -- Notes on the route by year; yearh is the heading level of a year.
+    let yearCtx yearh =
+            field "year" (return . fst . itemBody) `mappend`
+            constField "yearh" yearh `mappend`
+            listFieldWith "posts" postCtx (return . snd . itemBody)
 
     match "js/*" $ do
         route   idRoute
@@ -117,6 +116,10 @@ runHakyll = hakyll $ do
     -- for the article; the original stays at its own address for the
     -- full-screen view.
     imageSizes <- preprocess readImageSizes
+    -- A project card that shows a small copy of its cover.
+    let thumbCtx =
+            field "thumb" (fmap (thumbnail imageSizes) . coverField) `mappend`
+            cardCtx
     let largeImages = fromList [fromFilePath f | (f, (w, _)) <- M.toList imageSizes, w > smallImageWidth]
     forM_ imageVariantWidths $ \w ->
         match largeImages $ version ("w" ++ show w) $ do
@@ -147,11 +150,7 @@ runHakyll = hakyll $ do
         compile $ do
             posts <- loadAll postsPat
             years <- groupByYear =<< recentFirst posts
-            let yearCtx =
-                    field "year" (return . fst . itemBody) `mappend`
-                    constField "yearh" "h2" `mappend`
-                    listFieldWith "posts" postCtx (return . snd . itemBody)
-                ctx = listField "years" yearCtx (return years) `mappend` allPostsCtx
+            let ctx = listField "years" (yearCtx "h2") (return years) `mappend` allPostsCtx
             makeItem ""
                 >>= loadAndApplyTemplate "templates/posts.html" ctx
                 >>= loadAndApplyTemplate "templates/default.html" ctx
@@ -168,14 +167,7 @@ runHakyll = hakyll $ do
             years <- groupByYear sorted
             projects <- loadAllSnapshots projectsPat "content"
             newest <- take 4 <$> newestProjects projects
-            let yearCtx =
-                    field "year" (return . fst . itemBody) `mappend`
-                    constField "yearh" "h3" `mappend`
-                    listFieldWith "posts" postCtx (return . snd . itemBody)
-                thumbCtx =
-                    field "thumb" (fmap (thumbnail imageSizes) . coverField) `mappend`
-                    cardCtx
-                ctx = listField "years" yearCtx (return years) `mappend`
+            let ctx = listField "years" (yearCtx "h3") (return years) `mappend`
                       listField "projects" thumbCtx (return newest) `mappend`
                       homeCtx tags ""
             makeItem ""
@@ -203,17 +195,17 @@ runHakyll = hakyll $ do
         let title = "Метка «" ++ tag ++ "»"
         route idRoute
         compile $ do
-            -- A tag gathers both notes and projects.
-            postsHtml <- postList tags (pattern .&&. postsPat) recentFirst
-            projectTpl <- loadBody "templates/projectitem.html"
-            projects <- sortOn itemIdentifier <$> loadAll (pattern .&&. projectsPat)
-            projectsHtml <- applyTemplateList projectTpl projectCtx projects
-            let nonEmpty key v = if null v then mempty else constField key v
+            -- A tag gathers both notes and projects: notes on the route by
+            -- year, projects as cards, newest first.
+            years <- groupByYear =<< recentFirst =<< loadAll (pattern .&&. postsPat)
+            projects <- newestProjects =<< loadAllSnapshots (pattern .&&. projectsPat) "content"
+            let nonEmpty key ctx xs = if null xs then mempty else listField key ctx (return xs)
             makeItem ""
                 >>= loadAndApplyTemplate "templates/tag.html"
                         (constField "title" title `mappend`
-                         nonEmpty "posts" postsHtml `mappend`
-                         nonEmpty "projects" projectsHtml `mappend`
+                         constField "tag" tag `mappend`
+                         nonEmpty "years" (yearCtx "h3") years `mappend`
+                         nonEmpty "projects" thumbCtx projects `mappend`
                          siteCtx)
                 >>= loadAndApplyTemplate "templates/default.html"
                         (constField "title" title `mappend`
