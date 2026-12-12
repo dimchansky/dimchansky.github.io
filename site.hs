@@ -17,7 +17,7 @@ import qualified Data.ByteString as BS
 import qualified Data.ByteString.Lazy as LBS
 import           Control.Exception (SomeException, try)
 import           Data.Time.Clock (nominalDiffTimeToSeconds)
-import           Data.Time.Format (TimeLocale (..), defaultTimeLocale)
+import           Data.Time.Format (TimeLocale (..), defaultTimeLocale, formatTime)
 import           Data.Time.Clock.POSIX (getPOSIXTime)
 import           GHC.IO.Encoding (utf8, setLocaleEncoding, setFileSystemEncoding, setForeignEncoding)
 import Hakyll
@@ -67,6 +67,7 @@ runHakyll = hakyll $ do
     let postCtx =
             deIndexedUrlField "url" `mappend`
             dateFieldWith ruTimeLocale "date" "%-d %B %Y" `mappend`
+            dateFieldWith ruTimeLocale "shortdate" "%-d %b" `mappend`
             dateField "datetime" "%Y-%m-%d" `mappend`
             draftField `mappend`
             siteCtx
@@ -155,16 +156,27 @@ runHakyll = hakyll $ do
                 >>= deIndexUrls
 
     -- Index
+    -- The home page: recent notes by year, the newest projects, the tag cloud.
     create ["index.html"] $ do
         route idRoute
         compile $ do
             posts <- loadAll postsPat
             sorted <- take 10 <$> recentFirst posts
-            itemTpl <- loadBody "templates/postitem.html"
-            list <- applyTemplateList itemTpl postCtx sorted
-            makeItem list
-                >>= loadAndApplyTemplate "templates/index.html" (homeCtx tags list)
-                >>= loadAndApplyTemplate "templates/default.html" (homeCtx tags list)
+            years <- groupByYear sorted
+            projects <- loadAllSnapshots projectsPat "content"
+            newest <- take 4 <$> newestProjects projects
+            let yearCtx =
+                    field "year" (return . fst . itemBody) `mappend`
+                    listFieldWith "posts" postCtx (return . snd . itemBody)
+                thumbCtx =
+                    field "thumb" (fmap (thumbnail imageSizes) . coverField) `mappend`
+                    cardCtx
+                ctx = listField "years" yearCtx (return years) `mappend`
+                      listField "projects" thumbCtx (return newest) `mappend`
+                      homeCtx tags ""
+            makeItem ""
+                >>= loadAndApplyTemplate "templates/index.html" ctx
+                >>= loadAndApplyTemplate "templates/default.html" ctx
                 >>= relativizeUrls
                 >>= deIndexUrls
 
@@ -444,6 +456,32 @@ relatedPosts pat ident = do
         posts <- loadAll pat
         matching <- filterM (\p -> any (`elem` topics) <$> getTags (itemIdentifier p)) posts
         recentFirst matching
+
+-- Notes grouped by year, newest year first; order inside is kept.
+groupByYear :: [Item String] -> Compiler [Item (String, [Item String])]
+groupByYear items = do
+    dated <- forM items $ \i -> do
+        t <- getItemUTC ruTimeLocale (itemIdentifier i)
+        return (formatTime ruTimeLocale "%Y" t, i)
+    let years = nub (map fst dated)
+    return [ Item (fromFilePath ("years/" ++ y)) (y, [i | (y', i) <- dated, y' == y]) | y <- years ]
+
+-- Projects by year, newest first, then by title.
+newestProjects :: [Item String] -> Compiler [Item String]
+newestProjects items = do
+    keyed <- forM items $ \i -> do
+        y <- fromMaybe "" <$> getMetadataField (itemIdentifier i) "year"
+        t <- fromMaybe "" <$> getMetadataField (itemIdentifier i) "title"
+        return ((Down y, map toLower t), i)
+    return (map snd (sortOn fst keyed))
+
+-- A small copy of a local image when one is built (for thumbnails).
+thumbnail :: M.Map FilePath (Int, Int) -> String -> String
+thumbnail sizes url
+    | "/images/" `isPrefixOf` url
+    , Just (w, _) <- M.lookup (drop 1 url) sizes
+    , w > smallImageWidth = "/" ++ imageVariantPath smallImageWidth (drop 1 url)
+    | otherwise = url
 
 -- Group project cards by their "group" field, in the given order; newest first
 -- inside a group.

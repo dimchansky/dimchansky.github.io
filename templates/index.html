@@ -1,12 +1,42 @@
-<div class="listing">
-	<h2 class="listing__heading">Недавние заметки</h2>
-	<ul class="post-list">
-		$body$
-	</ul>
+<div class="home">
+	<section class="home__notes" aria-labelledby="home-notes">
+		<h2 class="home__heading" id="home-notes">Недавние заметки</h2>
+		$for(years)$
+		<div class="year-run">
+			<h3 class="year-run__year">$year$</h3>
+			<ul class="route-list">
+				$for(posts)$
+				<li class="route-list__item">
+					<time class="route-list__date" datetime="$datetime$">$shortdate$</time>
+					<div class="route-list__text">
+						<a class="route-list__title" href="$url$">$title$</a>$if(draft)$ <span class="badge badge--draft">Черновик</span>$endif$
+						$if(description)$<p class="route-list__desc">$description$</p>$endif$
+					</div>
+				</li>
+				$endfor$
+			</ul>
+		</div>
+		$endfor$
+		<p class="home__more"><a href="/posts.html">Все заметки</a></p>
+	</section>
 
-	<p class="listing__more"><a href="/posts.html">Все заметки</a></p>
+	<section class="home__projects" aria-labelledby="home-projects">
+		<h2 class="home__heading" id="home-projects">Новые проекты</h2>
+		<ul class="mini-cards">
+			$for(projects)$
+			<li class="mini-card">
+				$if(thumb)$<img class="mini-card__cover" src="$thumb$" alt="" loading="lazy" decoding="async" width="800" height="500">$else$<div class="mini-card__cover mini-card__cover--text" aria-hidden="true"><span>$title$</span></div>$endif$
+				<a class="mini-card__title" href="$url$">$title$</a>
+				$if(description)$<p class="mini-card__desc">$description$</p>$endif$
+			</li>
+			$endfor$
+		</ul>
+		<p class="home__more"><a href="/projects/">Все проекты</a></p>
+	</section>
 
-	<h2 class="listing__heading"><a href="/tags/">Метки</a></h2>
-	$taglist$
+	<section class="home__tags" aria-labelledby="home-tags">
+		<h2 class="home__heading" id="home-tags"><a href="/tags/">Метки</a></h2>
+		$taglist$
+	</section>
 </div>
 <script type="module" src="/js/tag-cloud.js?v=$timehash$"></script>

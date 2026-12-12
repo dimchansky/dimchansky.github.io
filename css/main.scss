@@ -2478,3 +2478,229 @@ time,
     }
   }
 }
+
+// Home: the atlas cover. Recent notes run along a route by year, the newest
+// projects sit beside them, and the tag cloud is the map below.
+.home {
+  display: grid;
+  gap: 2.5rem 3.5rem;
+}
+
+@media (min-width: $bp-sidebar) {
+  .home {
+    grid-template-columns: minmax(0, 46rem) minmax(16rem, 1fr);
+    align-items: start;
+  }
+
+  .home__tags {
+    grid-column: 1;
+  }
+}
+
+.home__heading {
+  margin: 0 0 1.25rem;
+  font-size: 1.375rem;
+
+  a {
+    color: inherit;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--link-hover);
+    }
+  }
+}
+
+.home__more {
+  margin: 1rem 0 0;
+  font-weight: 600;
+
+  a {
+    text-decoration: none;
+
+    &::after {
+      content: " \2192";
+    }
+
+    &:hover {
+      color: var(--link-hover);
+    }
+  }
+}
+
+// A year is a kilometre post on the route; notes are its stops.
+.year-run {
+  display: grid;
+  grid-template-columns: 4.25rem minmax(0, 1fr);
+
+  & + & {
+    margin-top: 0;
+  }
+}
+
+.year-run__year {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin: 0;
+  width: 3.75rem;
+  border: 1.5px solid var(--text);
+  border-top: 0.4375rem solid var(--road);
+  border-radius: 0.1875rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.375rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+.route-list {
+  grid-column: 1 / -1;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.route-list__item {
+  display: grid;
+  grid-template-columns: 4.25rem minmax(0, 1fr);
+}
+
+.route-list__date {
+  padding-top: 0.875rem;
+  padding-right: 0.875rem;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.route-list__text {
+  position: relative;
+  padding: 0.8125rem 0 0.875rem 1.25rem;
+  border-left: 3px solid var(--text);
+
+  &::before {
+    content: "";
+    position: absolute;
+    left: -0.46875rem;
+    top: 1.125rem;
+    width: 0.75rem;
+    height: 0.75rem;
+    border: 2.5px solid var(--text);
+    border-radius: 50%;
+    background: var(--bg);
+    box-sizing: border-box;
+  }
+}
+
+.route-list__item:hover .route-list__text::before {
+  background: var(--sign);
+}
+
+.route-list__title {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--link-hover);
+  }
+}
+
+.route-list__desc {
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+// The year posts stand on the same line as the stops.
+.year-run__year {
+  margin: 0.75rem 0 0 calc(4.25rem - 1.875rem + 1.5px);
+}
+
+.year-run:first-of-type .year-run__year {
+  margin-top: 0;
+}
+
+// Newest projects: covers on one module, each card a single link.
+.mini-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 1.25rem;
+}
+
+@media (min-width: $bp-sidebar) {
+  .mini-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mini-card {
+  position: relative;
+  padding-top: 0.5rem;
+  border-top: 0.375rem solid var(--road);
+}
+
+.mini-card__cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border: 1px solid var(--rule);
+  background: var(--surface);
+}
+
+.mini-card__cover--text {
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+  font-family: $font-code;
+  font-size: 1.125rem;
+  color: var(--text-muted);
+}
+
+.mini-card__title {
+  display: block;
+  margin-top: 0.5rem;
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+
+  // The whole card is the link.
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  &:hover {
+    color: var(--link-hover);
+  }
+
+  &:focus-visible {
+    outline: none;
+
+    &::after {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+  }
+}
+
+.mini-card__desc {
+  margin: 0.25rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
