@@ -18,7 +18,10 @@ import           Text.Pandoc.Templates
 import           Text.Pandoc.SideNote (usingSideNotes)
 import           Text.Pandoc.Extensions (enableExtension)
 import           Text.Pandoc.Definition (Pandoc, Block (..), Inline (..))
-import           Text.Pandoc.Walk (walk)
+import           Text.Pandoc.Walk (walk, walkM)
+import qualified Data.Text as T
+import           System.Exit (ExitCode (..))
+import           System.Process (readProcessWithExitCode)
 import           Text.Regex (subRegex, mkRegex)
 --------------------------------------------------------------------------------
 main :: IO ()
@@ -207,10 +210,47 @@ pandocCustomCompiler withTOC = do
                 , writerTemplate = tmpl
                 }
 
-        pandocCompilerWithTransform
+        pandocCompilerWithTransformM
             defaultHakyllReaderOptions
             writerOptions
-            (usingSideNotes . walk wrapTables . walk lazyImages)
+            (fmap (usingSideNotes . walk wrapTables . walk lazyImages) . walkM graphviz)
+
+--------------------------------------------------------------------------------
+-- ```dot (or ```graphviz) blocks become inline SVG at build time.
+-- Colours come from the site's CSS, so the diagram follows the theme;
+-- `class="accent"` etc. on nodes and edges picks a themed highlight.
+-- A diagram that fails to compile keeps its source and shows dot's error.
+graphviz :: Block -> Compiler Block
+graphviz b@(CodeBlock (i, cls, kvs) src)
+    | any (`elem` ["dot", "graphviz"]) cls = do
+        (code, out, err) <- unsafeCompiler $
+            readProcessWithExitCode "dot"
+                [ "-Tsvg"
+                -- Sizes are in points (1pt = 4/3 px): 10.5pt is the body's 14px.
+                , "-Gbgcolor=transparent", "-Gfontname=Verdana", "-Gfontsize=10.5"
+                , "-Nfontname=Verdana", "-Nfontsize=10.5"
+                , "-Efontname=Verdana", "-Efontsize=9.75"
+                ]
+                (T.unpack src)
+        let label = maybe [] (\a -> [("role", "img"), ("aria-label", a)]) (lookup "alt" kvs)
+        return $ case code of
+            ExitSuccess ->
+                Div ("", ["diagram", "diagram--graphviz"], label)
+                    [RawBlock "html" (prefixIds (i <> hashPrefix src) (stripProlog (T.pack out)))]
+            ExitFailure _ ->
+                Div ("", ["diagram-failed"], [])
+                    [ Para [Str (T.pack ("Graphviz: " ++ takeWhile (/= '\n') err))]
+                    , CodeBlock (i, filter (`notElem` ["dot", "graphviz"]) cls, kvs) src
+                    ]
+    | otherwise = return b
+  where
+    stripProlog t = snd (T.breakOn "<svg" t)
+    hashPrefix t = T.pack ("gv" ++ take 6 (show (hashlazy (encode (T.unpack t)) :: Digest MD5)) ++ "-")
+    -- Several diagrams on one page must not share element ids.
+    prefixIds p = T.replace "id=\"" ("id=\"" <> p)
+                . T.replace "url(#" ("url(#" <> p)
+                . T.replace "href=\"#" ("href=\"#" <> p)
+graphviz b = return b
 
 --------------------------------------------------------------------------------
 -- Wrap every table in a scroll container so wide tables never widen the page.

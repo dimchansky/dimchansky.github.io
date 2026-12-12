@@ -31,10 +31,13 @@ RUN --mount=type=cache,target=/root/.cabal \
 # Same Debian release as the builder, so the binary finds a matching glibc.
 FROM debian:bookworm-slim
 
-# Runtime dependencies: GMP for the site binary; curl/ca-certificates only to fetch sass
+# Runtime dependencies: GMP for the site binary, Graphviz for ```dot blocks;
+# curl/ca-certificates only to fetch sass
 ARG SASS_VERSION=1.83.4
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libgmp10 \
+    graphviz \
+    fonts-dejavu-core \
     ca-certificates \
     curl \
     && arch="$(dpkg --print-architecture)" \
