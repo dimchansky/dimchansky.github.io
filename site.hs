@@ -149,7 +149,7 @@ runHakyll = hakyll $ do
             years <- groupByYear =<< recentFirst posts
             let yearCtx =
                     field "year" (return . fst . itemBody) `mappend`
-                    constField "yearh" "h3" `mappend`
+                    constField "yearh" "h2" `mappend`
                     listFieldWith "posts" postCtx (return . snd . itemBody)
                 ctx = listField "years" yearCtx (return years) `mappend` allPostsCtx
             makeItem ""
@@ -170,7 +170,7 @@ runHakyll = hakyll $ do
             newest <- take 4 <$> newestProjects projects
             let yearCtx =
                     field "year" (return . fst . itemBody) `mappend`
-                    constField "yearh" "h2" `mappend`
+                    constField "yearh" "h3" `mappend`
                     listFieldWith "posts" postCtx (return . snd . itemBody)
                 thumbCtx =
                     field "thumb" (fmap (thumbnail imageSizes) . coverField) `mappend`
