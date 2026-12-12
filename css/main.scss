@@ -1526,10 +1526,35 @@ td.lineNumbers {
   left: 0;
   transform-origin: 0 0;
 
-  svg {
+  svg,
+  img {
     display: block;
     max-width: none;
   }
+}
+
+// A link in the viewer bar, styled like its buttons.
+.diagram-viewer__original {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 6px;
+  color: var(--text);
+
+  &:hover {
+    background: var(--bg);
+    color: var(--link-hover);
+  }
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.post__body img.is-zoomable {
+  cursor: zoom-in;
 }
 
 //

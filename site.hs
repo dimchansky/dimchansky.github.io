@@ -4,7 +4,7 @@ import           Crypto.Hash (Digest, MD5, hashlazy)
 import           Control.Applicative
 import           Data.Functor ((<$>))
 import           Data.Binary (encode)
-import           Control.Monad (forM, filterM)
+import           Control.Monad (forM, forM_, filterM)
 import           Data.Char (toLower, isSpace)
 import           Data.Maybe (fromMaybe)
 import           Data.Ord (Down (..))
@@ -12,6 +12,10 @@ import           System.Environment (lookupEnv)
 import           Data.List (isSuffixOf, isPrefixOf, intercalate, tails, nub, sortOn, elemIndex)
 import           Data.Monoid (mappend)
 import qualified Data.Set as S
+import qualified Data.Map.Strict as M
+import qualified Data.ByteString as BS
+import qualified Data.ByteString.Lazy as LBS
+import           Control.Exception (SomeException, try)
 import           Data.Time.Clock (nominalDiffTimeToSeconds)
 import           Data.Time.Format (TimeLocale (..), defaultTimeLocale)
 import           Data.Time.Clock.POSIX (getPOSIXTime)
@@ -103,6 +107,16 @@ runHakyll = hakyll $ do
         route   idRoute
         compile copyFileCompiler
 
+    -- Images wider than 800 px also get copies at most 800 and 1600 px wide
+    -- for the article; the original stays at its own address for the
+    -- full-screen view.
+    imageSizes <- preprocess readImageSizes
+    let largeImages = fromList [fromFilePath f | (f, (w, _)) <- M.toList imageSizes, w > smallImageWidth]
+    forM_ imageVariantWidths $ \w ->
+        match largeImages $ version ("w" ++ show w) $ do
+            route $ customRoute (imageVariantPath w . toFilePath)
+            compile (resizedImage w)
+
     match "css/**.scss" $ do
         route   $ setExtension ".min.css"
         compile $ getResourceString >>=
@@ -113,7 +127,7 @@ runHakyll = hakyll $ do
         compile $ do
             underlying <- getUnderlying
             toc <- getMetadataField underlying "toc"
-            pandocCustomCompiler (maybe False (\bool -> bool == "true") toc)
+            pandocCustomCompiler imageSizes (maybe False (\bool -> bool == "true") toc)
                 >>= applyFilter youtubeFilter
                 >>= loadAndApplyTemplate "templates/post.html"        (tagsCtx tags)
                 >>= loadAndApplyTemplate "templates/disqus.html"      (tagsCtx tags)
@@ -181,7 +195,7 @@ runHakyll = hakyll $ do
             related <- relatedPosts postsPat =<< getUnderlying
             let ctx = (if null related then mempty else listField "related" postCtx (return related))
                       `mappend` projectCtx
-            pandocCustomCompiler False
+            pandocCustomCompiler imageSizes False
                 >>= applyFilter youtubeFilter
                 >>= saveSnapshot "content"
                 >>= loadAndApplyTemplate "templates/project.html" ctx
@@ -199,7 +213,7 @@ runHakyll = hakyll $ do
                     field "name" (return . fst . itemBody) `mappend`
                     listFieldWith "projects" cardCtx (return . snd . itemBody)
                 ctx = listField "groups" groupCtx (return groups) `mappend` siteCtx
-            pandocCustomCompiler False
+            pandocCustomCompiler imageSizes False
                 >>= loadAndApplyTemplate "templates/projects.html" ctx
                 >>= loadAndApplyTemplate "templates/default.html" ctx
                 >>= relativizeUrls
@@ -242,8 +256,8 @@ youtubeFilter x = subRegex regex x result
 applyFilter :: (Monad m, Functor f) => (String-> String) -> f String -> m (f String)
 applyFilter transformator str = return $ (fmap $ transformator) str
 --------------------------------------------------------------------------------
-pandocCustomCompiler :: Bool -> Compiler (Item String)
-pandocCustomCompiler withTOC = do
+pandocCustomCompiler :: M.Map FilePath (Int, Int) -> Bool -> Compiler (Item String)
+pandocCustomCompiler imageSizes withTOC = do
         tmpl <- either (const Nothing) Just <$> unsafeCompiler (
             compileTemplate
             "" $
@@ -277,7 +291,7 @@ pandocCustomCompiler withTOC = do
         pandocCompilerWithTransformM
             defaultHakyllReaderOptions
             writerOptions
-            (fmap (usingSideNotes . walk wrapTables . walk lazyImages) . walkM graphviz)
+            (fmap (usingSideNotes . walk wrapTables . walk (lazyImages . responsiveImage imageSizes)) . walkM graphviz)
 
 --------------------------------------------------------------------------------
 -- ```dot (or ```graphviz) blocks become inline SVG at build time.
@@ -404,6 +418,82 @@ wrapTables t@(Table {}) = Div ("", ["table-wrap"], [("tabindex", "0"), ("role", 
 wrapTables b            = b
 
 -- Let the browser defer offscreen images.
+--------------------------------------------------------------------------------
+-- Images: an article shows a copy at most 1600 px wide, the browser picks the
+-- 800 or 1600 px one, and a click opens the original (data-full).
+smallImageWidth :: Int
+smallImageWidth = 800
+
+imageVariantWidths :: [Int]
+imageVariantWidths = [800, 1600]
+
+-- images/a/b.jpg -> images/w800/a/b.jpg
+imageVariantPath :: Int -> FilePath -> FilePath
+imageVariantPath w f = "images/w" ++ show w ++ drop (length ("images" :: String)) f
+
+isRasterImage :: FilePath -> Bool
+isRasterImage f = any (`isSuffixOf` map toLower f) [".jpg", ".jpeg", ".png"]
+
+-- Width and height of every raster image as it is shown (EXIF rotation
+-- applied), from vipsheader. Without vips the map is empty and images are
+-- left as they are.
+readImageSizes :: IO (M.Map FilePath (Int, Int))
+readImageSizes = do
+    files <- filter isRasterImage <$> getRecursiveContents (const (return False)) "images"
+    sizes <- forM files $ \f -> do
+        let path = "images/" ++ f
+        r <- try (readProcessWithExitCode "vipsheader" ["-a", path] "") :: IO (Either SomeException (ExitCode, String, String))
+        return $ case r of
+            Right (ExitSuccess, out, _) -> (,) path <$> headerSize out
+            _ -> Nothing
+    return (M.fromList [s | Just s <- sizes])
+  where
+    headerSize out =
+        let field k = case [drop (length k + 2) l | l <- lines out, (k ++ ": ") `isPrefixOf` l] of
+                (v : _) | [(n, _)] <- reads v -> Just (n :: Int)
+                _ -> Nothing
+        in do
+            w <- field "width"
+            h <- field "height"
+            let o = fromMaybe 1 (field "orientation")
+            return (if o >= 5 && o <= 8 then (h, w) else (w, h))
+
+resizedImage :: Int -> Compiler (Item LBS.ByteString)
+resizedImage w = do
+    src <- getResourceFilePath
+    let png = ".png" `isSuffixOf` map toLower src
+        ext = if png then ".png" else ".jpg"
+        opts = if png then "[compression=9,strip]" else "[Q=80,strip,optimize_coding,interlace]"
+    TmpFile tmp <- newTmpFile ("w" ++ show w ++ ext)
+    (code, _, err) <- unsafeCompiler $ readProcessWithExitCode "vips"
+        ["thumbnail", src, tmp ++ opts, show w, "--height", "100000", "--size", "down"] ""
+    case code of
+        -- Re-encoding a small PNG can make it bigger; then serve the original.
+        ExitSuccess -> do
+            (copy, orig) <- unsafeCompiler ((,) <$> BS.readFile tmp <*> BS.readFile src)
+            makeItem (LBS.fromStrict (if BS.length copy < BS.length orig then copy else orig))
+        _ -> fail ("vips thumbnail " ++ src ++ ": " ++ err)
+
+-- Local raster images get their size (no layout jump while loading), the
+-- original's address for the viewer, and for large ones a srcset of copies.
+responsiveImage :: M.Map FilePath (Int, Int) -> Inline -> Inline
+responsiveImage sizes (Image (i, cls, kvs) alt (url, title))
+    | "/images/" `T.isPrefixOf` url
+    , Just (w, h) <- M.lookup key sizes =
+        let large = w > smallImageWidth
+            variant n = T.pack ("/" ++ imageVariantPath n key)
+            -- A copy is never wider than the original.
+            shown n = T.pack (show (min w n))
+            extra = [ ("width", T.pack (show w)), ("height", T.pack (show h)), ("data-full", url) ]
+                 ++ (if large
+                        then [ ("srcset", T.intercalate ", " [variant n <> " " <> shown n <> "w" | n <- imageVariantWidths])
+                             , ("sizes", "(min-width: 48rem) 40.5rem, 100vw") ]
+                        else [])
+            kvs' = kvs ++ [kv | kv@(k, _) <- extra, k `notElem` map fst kvs]
+        in Image (i, cls, kvs') alt (if large then variant (last imageVariantWidths) else url, title)
+  where key = T.unpack (T.drop 1 url)
+responsiveImage _ x = x
+
 lazyImages :: Inline -> Inline
 lazyImages (Image (i, cls, kvs) alt target) =
     Image (i, cls, addIfMissing "decoding" "async" (addIfMissing "loading" "lazy" kvs)) alt target

@@ -28,13 +28,15 @@ RUN cabal install --overwrite-policy=always --install-method=copy --installdir=/
 # Same Debian release as the builder, so the binary finds a matching glibc.
 FROM debian:bookworm-slim
 
-# Runtime dependencies: GMP for the site binary, Graphviz for ```dot blocks;
-# curl/ca-certificates only to fetch sass
+# Runtime dependencies: GMP for the site binary, Graphviz for ```dot blocks,
+# libvips for the smaller copies of large images; curl/ca-certificates only
+# to fetch sass
 ARG SASS_VERSION=1.83.4
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libgmp10 \
     graphviz \
     fonts-dejavu-core \
+    libvips-tools \
     ca-certificates \
     curl \
     && arch="$(dpkg --print-architecture)" \

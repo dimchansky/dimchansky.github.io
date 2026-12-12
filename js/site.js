@@ -205,7 +205,8 @@
     plus: '<circle cx="11" cy="11" r="7"/><path d="M11 8v6M8 11h6M21 21l-4.35-4.35"/>',
     minus: '<circle cx="11" cy="11" r="7"/><path d="M8 11h6M21 21l-4.35-4.35"/>',
     fit: '<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>',
-    close: '<path d="M18 6 6 18M6 6l12 12"/>'
+    close: '<path d="M18 6 6 18M6 6l12 12"/>',
+    original: '<path d="M14 3h7v7M21 3l-9 9M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/>'
   };
   function icon(name) {
     return '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[name] + "</svg>";
@@ -224,6 +225,7 @@
       '<span class="diagram-viewer__zoom" aria-live="polite">100%</span>' +
       '<button type="button" data-act="in" aria-label="Увеличить" title="Увеличить (+)">' + icon("plus") + "</button>" +
       '<button type="button" data-act="fit" aria-label="По размеру экрана" title="По размеру экрана (0)">' + icon("fit") + "</button>" +
+      '<a class="diagram-viewer__original" target="_blank" rel="noopener" aria-label="Открыть оригинал в новой вкладке" title="Открыть оригинал">' + icon("original") + "</a>" +
       '<button type="button" data-act="close" aria-label="Закрыть" title="Закрыть (Esc)">' + icon("close") + "</button>" +
       "</div>" +
       '<div class="diagram-viewer__canvas"><div class="diagram-viewer__stage"></div></div>';
@@ -232,6 +234,7 @@
     var canvas = dialog.querySelector(".diagram-viewer__canvas");
     var stage = dialog.querySelector(".diagram-viewer__stage");
     var zoomLabel = dialog.querySelector(".diagram-viewer__zoom");
+    var originalLink = dialog.querySelector(".diagram-viewer__original");
     var st = { x: 0, y: 0, s: 1, w: 1, h: 1 };
 
     function apply() {
@@ -324,21 +327,47 @@
 
     window.addEventListener("resize", function () { if (dialog.open) fit(); });
 
+    function show(node, w, h, kind, label, original) {
+      // Theme colours for Graphviz hang off the .diagram--graphviz class.
+      stage.className = "diagram-viewer__stage " + (kind || "");
+      st.w = w;
+      st.h = h;
+      stage.innerHTML = "";
+      stage.appendChild(node);
+      dialog.setAttribute("aria-label", label);
+      originalLink.hidden = !original;
+      if (original) originalLink.href = original;
+      dialog.showModal();
+      fit();
+    }
+
     return {
       open: function (svg, kind) {
-        // Theme colours for Graphviz hang off the .diagram--graphviz class.
-        stage.className = "diagram-viewer__stage " + (kind || "");
         var size = svgSize(svg);
         var clone = svg.cloneNode(true);
         clone.removeAttribute("style");
         clone.setAttribute("width", size.w);
         clone.setAttribute("height", size.h);
-        st.w = size.w;
-        st.h = size.h;
-        stage.innerHTML = "";
-        stage.appendChild(clone);
-        dialog.showModal();
-        fit();
+        show(clone, size.w, size.h, kind, "Диаграмма", null);
+      },
+      // Shows the copy already on the page at once, then swaps in the
+      // full-resolution original when it has loaded.
+      openImage: function (img) {
+        var w = +img.getAttribute("width") || img.naturalWidth;
+        var h = +img.getAttribute("height") || img.naturalHeight;
+        var full = img.dataset.full;
+        var big = document.createElement("img");
+        big.alt = img.alt;
+        big.width = w;
+        big.height = h;
+        big.draggable = false;
+        big.src = img.currentSrc || img.src;
+        if (full && big.src !== new URL(full, location.href).href) {
+          var loader = new Image();
+          loader.onload = function () { if (big.isConnected) big.src = full; };
+          loader.src = full;
+        }
+        show(big, w, h, "", img.alt || "Изображение", full);
       }
     };
   }
@@ -377,6 +406,16 @@
 
   window.addEventListener("resize", function () {
     document.querySelectorAll(".diagram.is-zoomable").forEach(fitDiagram);
+  });
+
+  // Article images open full screen; a large one loads its original there.
+  document.querySelectorAll(".post__body img[data-full]").forEach(function (img) {
+    if (img.closest("a")) return;
+    img.classList.add("is-zoomable");
+    img.addEventListener("click", function () {
+      if (!viewer) viewer = buildViewer();
+      viewer.openImage(img);
+    });
   });
 
   // Graphviz diagrams arrive already drawn (at build time).
