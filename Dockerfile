@@ -47,6 +47,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get purge -y curl && apt-get autoremove -y \
     && rm -rf /var/lib/apt/lists/*
 
+# Golos Text, the site's text font, so Graphviz lays out diagram labels with
+# the same font the browser draws them in.
+COPY docker/GolosText-VF.ttf docker/golos-text-OFL.txt /usr/local/share/fonts/golos/
+RUN fc-cache -f
+
 # UTF-8 for the site binary and the tools it pipes text through (sass, dot):
 # their output and warnings carry non-ASCII characters.
 ENV LANG=C.UTF-8 LC_ALL=C.UTF-8

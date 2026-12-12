@@ -450,7 +450,7 @@
         startOnLoad: false,
         securityLevel: "strict",
         theme: "base",
-        fontFamily: "Verdana, Geneva, sans-serif",
+        fontFamily: "'Golos Text', Verdana, Geneva, sans-serif",
         flowchart: { useMaxWidth: false, curve: "basis" },
         sequence: { useMaxWidth: false },
         state: { useMaxWidth: false },

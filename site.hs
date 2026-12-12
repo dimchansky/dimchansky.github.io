@@ -103,6 +103,10 @@ runHakyll = hakyll $ do
         route   idRoute
         compile copyFileCompiler
 
+    match "fonts/*" $ do
+        route   idRoute
+        compile copyFileCompiler
+
     match "images/**" $ do
         route   idRoute
         compile copyFileCompiler
@@ -318,9 +322,9 @@ graphviz b@(CodeBlock (i, cls, kvs) src)
             readProcessWithExitCode "dot"
                 [ "-Tsvg"
                 -- Sizes are in points (1pt = 4/3 px): 10.5pt is the body's 14px.
-                , "-Gbgcolor=transparent", "-Gfontname=Verdana", "-Gfontsize=10.5"
-                , "-Nfontname=Verdana", "-Nfontsize=10.5"
-                , "-Efontname=Verdana", "-Efontsize=9.75"
+                , "-Gbgcolor=transparent", "-Gfontname=Golos Text", "-Gfontsize=10.5"
+                , "-Nfontname=Golos Text", "-Nfontsize=10.5"
+                , "-Efontname=Golos Text", "-Efontsize=9.75"
                 ]
                 (T.unpack src)
         let label = maybe [] (\a -> [("role", "img"), ("aria-label", a)]) (lookup "alt" kvs)
