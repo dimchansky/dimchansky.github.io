@@ -146,12 +146,15 @@ runHakyll = hakyll $ do
         route idRoute
         compile $ do
             posts <- loadAll postsPat
-            sorted <- recentFirst posts
-            itemTpl <- loadBody "templates/postitem.html"
-            list <- applyTemplateList itemTpl postCtx sorted
-            makeItem list
-                >>= loadAndApplyTemplate "templates/posts.html" allPostsCtx
-                >>= loadAndApplyTemplate "templates/default.html" allPostsCtx
+            years <- groupByYear =<< recentFirst posts
+            let yearCtx =
+                    field "year" (return . fst . itemBody) `mappend`
+                    constField "yearh" "h3" `mappend`
+                    listFieldWith "posts" postCtx (return . snd . itemBody)
+                ctx = listField "years" yearCtx (return years) `mappend` allPostsCtx
+            makeItem ""
+                >>= loadAndApplyTemplate "templates/posts.html" ctx
+                >>= loadAndApplyTemplate "templates/default.html" ctx
                 >>= relativizeUrls
                 >>= deIndexUrls
 
@@ -167,6 +170,7 @@ runHakyll = hakyll $ do
             newest <- take 4 <$> newestProjects projects
             let yearCtx =
                     field "year" (return . fst . itemBody) `mappend`
+                    constField "yearh" "h2" `mappend`
                     listFieldWith "posts" postCtx (return . snd . itemBody)
                 thumbCtx =
                     field "thumb" (fmap (thumbnail imageSizes) . coverField) `mappend`

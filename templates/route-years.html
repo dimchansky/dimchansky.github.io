@@ -1,0 +1,16 @@
+$for(years)$
+<div class="year-run">
+	<$yearh$ class="year-run__year">$year$</$yearh$>
+	<ul class="route-list">
+		$for(posts)$
+		<li class="route-list__item">
+			<time class="route-list__date" datetime="$datetime$">$shortdate$</time>
+			<div class="route-list__text">
+				<a class="route-list__title" href="$url$">$title$</a>$if(draft)$ <span class="badge badge--draft">Черновик</span>$endif$
+				$if(description)$<p class="route-list__desc">$description$</p>$endif$
+			</div>
+		</li>
+		$endfor$
+	</ul>
+</div>
+$endfor$
