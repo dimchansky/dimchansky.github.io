@@ -97,6 +97,53 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Projects page: ?tech=go keeps only the cards with that technology.
+  // Chips on the page switch the filter in place; elsewhere they are plain
+  // links to /projects/?tech=...
+  var projectGrid = document.querySelector(".projects");
+  if (projectGrid) {
+    var filterNote = projectGrid.querySelector(".projects__filter");
+    var applyTech = function (tech) {
+      projectGrid.querySelectorAll(".card").forEach(function (card) {
+        var techs = (card.dataset.tech || "").split(" ");
+        card.hidden = !!tech && techs.indexOf(tech) < 0;
+      });
+      projectGrid.querySelectorAll(".project-group").forEach(function (group) {
+        group.hidden = !group.querySelector(".card:not([hidden])");
+      });
+      projectGrid.querySelectorAll("a.chip").forEach(function (chip) {
+        chip.classList.toggle("is-active", chip.dataset.tech === tech);
+      });
+      filterNote.hidden = !tech;
+      if (tech) filterNote.querySelector(".chip").textContent = tech;
+    };
+    var techFromUrl = function () {
+      return (new URLSearchParams(location.search).get("tech") || "").toLowerCase();
+    };
+    applyTech(techFromUrl());
+
+    projectGrid.addEventListener("click", function (e) {
+      var link = e.target.closest("a.chip, a.projects__reset");
+      if (!link || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      var tech = link.classList.contains("chip") && !link.classList.contains("is-active") ? link.dataset.tech : "";
+      history.pushState(null, "", tech ? "?tech=" + encodeURIComponent(tech) : location.pathname);
+      applyTech(tech);
+      if (tech) filterNote.scrollIntoView({ block: "nearest" });
+    });
+    window.addEventListener("popstate", function () { applyTech(techFromUrl()); });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Mark the current section in the header.
+  var path = location.pathname;
+  document.querySelectorAll(".site-nav a").forEach(function (a) {
+    // href is relativized at build time; pathname is always absolute.
+    var section = /\/posts\.html$/.test(a.pathname) ? /^\/(posts|tags)\b/ : /^\/projects\//;
+    if (section.test(path)) a.setAttribute("aria-current", "page");
+  });
+
+  // ---------------------------------------------------------------------------
   // Self-links on article headings, so a section can be shared directly.
   var LINK_ICON =
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>' +
