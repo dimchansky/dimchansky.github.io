@@ -25,10 +25,14 @@
       try { localStorage.setItem("theme", next); } catch (e) {}
       syncToggle(toggle);
       reloadComments();
+      document.dispatchEvent(new CustomEvent("themechange"));
     });
     darkQuery.addEventListener("change", function () {
       syncToggle(toggle);
-      if (!root.dataset.theme) reloadComments();
+      if (!root.dataset.theme) {
+        reloadComments();
+        document.dispatchEvent(new CustomEvent("themechange"));
+      }
     });
   }
 
@@ -106,6 +110,355 @@
     a.innerHTML = LINK_ICON;
     h.appendChild(a);
   });
+
+  // ---------------------------------------------------------------------------
+  // Diagrams (Mermaid and Graphviz): size them, and open them full screen.
+  var wideQuery = window.matchMedia("(min-width: 64rem)");
+
+  function svgSize(svg) {
+    var vb = svg.viewBox && svg.viewBox.baseVal;
+    // Graphviz measures in points: 1pt = 4/3 CSS px.
+    var k = /pt$/.test(svg.getAttribute("width") || "") ? 4 / 3 : 1;
+    if (vb && vb.width) return { w: vb.width * k, h: vb.height * k };
+    var r = svg.getBoundingClientRect();
+    return { w: r.width, h: r.height };
+  }
+
+  // A diagram wider than the text column may take the free space to its
+  // right on large screens. Whatever still does not fit shrinks, but never
+  // below 60% (70% on phones) so labels stay readable; the rest scrolls.
+  function fitDiagram(fig) {
+    var svg = fig.querySelector("svg");
+    if (!svg) return;
+    // The frame (diagram + its expand button) is what grows past the column.
+    var box = fig.parentElement.classList.contains("diagram-frame") ? fig.parentElement : fig;
+    box.style.width = "";
+    box.style.maxWidth = "";
+    // Diagrams drawn with useMaxWidth already fit the column on their own.
+    if (svg.getAttribute("width") === "100%") return;
+    var natural = svgSize(svg).w;
+    if (!natural) return;
+    var column = box.clientWidth;
+    var room = column;
+    if (natural > column && wideQuery.matches) {
+      var left = box.getBoundingClientRect().left;
+      room = Math.max(column, document.documentElement.clientWidth - left - 24);
+      box.style.width = Math.round(Math.min(natural, room)) + "px";
+      box.style.maxWidth = "none";
+    }
+    // Large screens may go a bit smaller: the full-screen view is one click away.
+    var floor = wideQuery.matches ? 0.6 : 0.7;
+    var scale = Math.min(1, Math.max(room / natural, floor));
+    svg.style.width = Math.round(natural * scale) + "px";
+    svg.style.maxWidth = "none";
+  }
+
+  var ICONS = {
+    expand: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
+    plus: '<circle cx="11" cy="11" r="7"/><path d="M11 8v6M8 11h6M21 21l-4.35-4.35"/>',
+    minus: '<circle cx="11" cy="11" r="7"/><path d="M8 11h6M21 21l-4.35-4.35"/>',
+    fit: '<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>',
+    close: '<path d="M18 6 6 18M6 6l12 12"/>'
+  };
+  function icon(name) {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[name] + "</svg>";
+  }
+
+  // Full-screen viewer: wheel or pinch to zoom, drag to pan.
+  var viewer = null;
+
+  function buildViewer() {
+    var dialog = document.createElement("dialog");
+    dialog.className = "diagram-viewer";
+    dialog.setAttribute("aria-label", "Диаграмма");
+    dialog.innerHTML =
+      '<div class="diagram-viewer__bar">' +
+      '<button type="button" data-act="out" aria-label="Уменьшить" title="Уменьшить (−)">' + icon("minus") + "</button>" +
+      '<span class="diagram-viewer__zoom" aria-live="polite">100%</span>' +
+      '<button type="button" data-act="in" aria-label="Увеличить" title="Увеличить (+)">' + icon("plus") + "</button>" +
+      '<button type="button" data-act="fit" aria-label="По размеру экрана" title="По размеру экрана (0)">' + icon("fit") + "</button>" +
+      '<button type="button" data-act="close" aria-label="Закрыть" title="Закрыть (Esc)">' + icon("close") + "</button>" +
+      "</div>" +
+      '<div class="diagram-viewer__canvas"><div class="diagram-viewer__stage"></div></div>';
+    document.body.appendChild(dialog);
+
+    var canvas = dialog.querySelector(".diagram-viewer__canvas");
+    var stage = dialog.querySelector(".diagram-viewer__stage");
+    var zoomLabel = dialog.querySelector(".diagram-viewer__zoom");
+    var st = { x: 0, y: 0, s: 1, w: 1, h: 1 };
+
+    function apply() {
+      stage.style.transform = "translate(" + st.x + "px," + st.y + "px) scale(" + st.s + ")";
+      zoomLabel.textContent = Math.round(st.s * 100) + "%";
+    }
+    function fit() {
+      var cw = canvas.clientWidth, ch = canvas.clientHeight;
+      st.s = Math.min(cw / st.w, ch / st.h, 3) * 0.92;
+      st.x = (cw - st.w * st.s) / 2;
+      st.y = (ch - st.h * st.s) / 2;
+      apply();
+    }
+    function zoomAt(factor, px, py) {
+      var ns = Math.min(8, Math.max(0.1, st.s * factor));
+      st.x = px - (px - st.x) * (ns / st.s);
+      st.y = py - (py - st.y) * (ns / st.s);
+      st.s = ns;
+      apply();
+    }
+    function zoomCenter(factor) {
+      zoomAt(factor, canvas.clientWidth / 2, canvas.clientHeight / 2);
+    }
+
+    dialog.querySelector(".diagram-viewer__bar").addEventListener("click", function (e) {
+      var b = e.target.closest("button");
+      if (!b) return;
+      var act = b.dataset.act;
+      if (act === "in") zoomCenter(1.25);
+      else if (act === "out") zoomCenter(0.8);
+      else if (act === "fit") fit();
+      else if (act === "close") dialog.close();
+    });
+
+    dialog.addEventListener("keydown", function (e) {
+      if (e.key === "+" || e.key === "=") { zoomCenter(1.25); e.preventDefault(); }
+      else if (e.key === "-" || e.key === "_") { zoomCenter(0.8); e.preventDefault(); }
+      else if (e.key === "0") { fit(); e.preventDefault(); }
+    });
+
+    canvas.addEventListener("wheel", function (e) {
+      e.preventDefault();
+      var r = canvas.getBoundingClientRect();
+      zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top);
+    }, { passive: false });
+
+    canvas.addEventListener("dblclick", function (e) {
+      var r = canvas.getBoundingClientRect();
+      zoomAt(2, e.clientX - r.left, e.clientY - r.top);
+    });
+
+    // One pointer pans; two pointers pinch-zoom around their midpoint.
+    var pointers = new Map();
+    var last = null;
+    function gesture() {
+      var pts = Array.from(pointers.values());
+      if (pts.length === 1) return { x: pts[0].x, y: pts[0].y, d: 0 };
+      var dx = pts[0].x - pts[1].x, dy = pts[0].y - pts[1].y;
+      return { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2, d: Math.hypot(dx, dy) };
+    }
+    canvas.addEventListener("pointerdown", function (e) {
+      canvas.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      last = gesture();
+      canvas.classList.add("is-dragging");
+    });
+    canvas.addEventListener("pointermove", function (e) {
+      if (!pointers.has(e.pointerId)) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      var g = gesture();
+      if (last) {
+        st.x += g.x - last.x;
+        st.y += g.y - last.y;
+        if (g.d && last.d) {
+          var r = canvas.getBoundingClientRect();
+          zoomAt(g.d / last.d, g.x - r.left, g.y - r.top);
+        } else {
+          apply();
+        }
+      }
+      last = g;
+    });
+    function release(e) {
+      pointers.delete(e.pointerId);
+      last = pointers.size ? gesture() : null;
+      if (!pointers.size) canvas.classList.remove("is-dragging");
+    }
+    canvas.addEventListener("pointerup", release);
+    canvas.addEventListener("pointercancel", release);
+
+    window.addEventListener("resize", function () { if (dialog.open) fit(); });
+
+    return {
+      open: function (svg, kind) {
+        // Theme colours for Graphviz hang off the .diagram--graphviz class.
+        stage.className = "diagram-viewer__stage " + (kind || "");
+        var size = svgSize(svg);
+        var clone = svg.cloneNode(true);
+        clone.removeAttribute("style");
+        clone.setAttribute("width", size.w);
+        clone.setAttribute("height", size.h);
+        st.w = size.w;
+        st.h = size.h;
+        stage.innerHTML = "";
+        stage.appendChild(clone);
+        dialog.showModal();
+        fit();
+      }
+    };
+  }
+
+  function openViewer(fig) {
+    var svg = fig.querySelector("svg");
+    if (!svg) return;
+    if (!viewer) viewer = buildViewer();
+    viewer.open(svg, fig.classList.contains("diagram--graphviz") ? "diagram--graphviz" : "");
+  }
+
+  function enhanceDiagram(fig) {
+    if (fig.dataset.enhanced) {
+      fitDiagram(fig);
+      return;
+    }
+    fig.dataset.enhanced = "1";
+    fig.classList.add("is-zoomable");
+    var wrap = document.createElement("div");
+    wrap.className = "diagram-frame";
+    fig.parentNode.insertBefore(wrap, fig);
+    wrap.appendChild(fig);
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "diagram-expand";
+    btn.setAttribute("aria-label", "Открыть диаграмму на весь экран");
+    btn.title = "На весь экран";
+    btn.innerHTML = icon("expand");
+    wrap.appendChild(btn);
+    btn.addEventListener("click", function () { openViewer(fig); });
+    fitDiagram(fig);
+    fig.addEventListener("click", function (e) {
+      if (!e.target.closest("a")) openViewer(fig);
+    });
+  }
+
+  window.addEventListener("resize", function () {
+    document.querySelectorAll(".diagram.is-zoomable").forEach(fitDiagram);
+  });
+
+  // Graphviz diagrams arrive already drawn (at build time).
+  document.querySelectorAll(".post__body .diagram--graphviz").forEach(enhanceDiagram);
+
+  // ---------------------------------------------------------------------------
+  // Mermaid diagrams: ```mermaid blocks are drawn in the browser. The library
+  // is only fetched on pages that have such a block; the source stays in the
+  // page and is shown again if a diagram cannot be drawn.
+  var MERMAID_URL = "https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.esm.min.mjs";
+  var mermaidBlocks = Array.prototype.slice.call(document.querySelectorAll(".post__body pre.mermaid"));
+
+  if (mermaidBlocks.length) {
+    var diagrams = mermaidBlocks.map(function (pre, i) {
+      var holder = pre.parentElement.classList.contains("sourceCode") ? pre.parentElement : pre;
+      var fig = document.createElement("div");
+      fig.className = "diagram diagram--mermaid is-loading";
+      holder.parentNode.insertBefore(fig, holder);
+      holder.hidden = true;
+      return { src: (pre.querySelector("code") || pre).textContent, fig: fig, holder: holder, id: "mermaid-" + i };
+    });
+
+    var cssVar = function (name) {
+      return getComputedStyle(root).getPropertyValue(name).trim();
+    };
+
+    var renderPass = 0;
+    var renderDiagrams = function (mermaid) {
+      var pass = ++renderPass;
+      var dark = currentTheme() === "dark";
+      mermaid.initialize({
+        startOnLoad: false,
+        securityLevel: "strict",
+        theme: "base",
+        fontFamily: "Verdana, Geneva, sans-serif",
+        flowchart: { useMaxWidth: false, curve: "basis" },
+        sequence: { useMaxWidth: false },
+        state: { useMaxWidth: false },
+        gantt: {
+          useMaxWidth: false,
+          useWidth: Math.max(diagrams[0].fig.clientWidth, 600),
+          fontSize: 12,
+          sectionFontSize: 12,
+          barHeight: 22,
+          barGap: 6,
+          topPadding: 44,
+          leftPadding: 96,
+          gridLineStartPadding: 32,
+          axisFormat: "%d.%m"
+        },
+        themeVariables: {
+          darkMode: dark,
+          fontSize: "14px",
+          background: cssVar("--bg"),
+          primaryColor: cssVar("--surface"),
+          primaryTextColor: cssVar("--text"),
+          primaryBorderColor: cssVar("--text-muted"),
+          secondaryColor: cssVar("--mark"),
+          tertiaryColor: cssVar("--surface-2"),
+          lineColor: cssVar("--text-muted"),
+          textColor: cssVar("--text"),
+          noteBkgColor: cssVar("--mark"),
+          noteTextColor: cssVar("--text"),
+          noteBorderColor: cssVar("--link"),
+          edgeLabelBackground: cssVar("--bg"),
+          clusterBkg: cssVar("--surface-2"),
+          clusterBorder: cssVar("--border"),
+          titleColor: cssVar("--text"),
+          sectionBkgColor: cssVar("--surface"),
+          altSectionBkgColor: cssVar("--bg"),
+          sectionBkgColor2: cssVar("--surface-2"),
+          gridColor: cssVar("--border"),
+          taskBkgColor: cssVar("--mark"),
+          taskBorderColor: cssVar("--link"),
+          taskTextColor: cssVar("--text"),
+          taskTextDarkColor: cssVar("--text"),
+          taskTextLightColor: cssVar("--text"),
+          taskTextOutsideColor: cssVar("--text"),
+          taskTextClickableColor: cssVar("--link"),
+          activeTaskBkgColor: cssVar("--mark"),
+          activeTaskBorderColor: cssVar("--link-hover"),
+          doneTaskBkgColor: cssVar("--surface"),
+          doneTaskBorderColor: cssVar("--text-muted"),
+          critBkgColor: cssVar("--hl-err"),
+          critBorderColor: cssVar("--hl-err"),
+          todayLineColor: cssVar("--hl-err"),
+          pie1: cssVar("--link"),
+          pie2: cssVar("--link-hover"),
+          pie3: cssVar("--hl-dt"),
+          pie4: cssVar("--hl-kw"),
+          pie5: cssVar("--hl-fu"),
+          pieStrokeColor: cssVar("--bg"),
+          pieOuterStrokeColor: cssVar("--border")
+        }
+      });
+
+      return diagrams.reduce(function (chain, d) {
+        return chain.then(function () {
+          if (pass !== renderPass) return;
+          return mermaid.parse(d.src, { suppressErrors: true }).then(function (ok) {
+            if (!ok) throw new Error("syntax");
+            return mermaid.render(d.id + "-" + pass, d.src);
+          }).then(function (result) {
+            if (pass !== renderPass) return;
+            d.fig.innerHTML = result.svg;
+            d.fig.classList.remove("is-loading", "is-error");
+            d.holder.hidden = true;
+            enhanceDiagram(d.fig);
+          }).catch(function () {
+            d.fig.classList.remove("is-loading");
+            d.fig.classList.add("is-error");
+            d.fig.textContent = "Не удалось нарисовать диаграмму, ниже её исходный текст.";
+            d.holder.hidden = false;
+          });
+        });
+      }, Promise.resolve());
+    };
+
+    import(MERMAID_URL).then(function (m) {
+      var mermaid = m.default;
+      renderDiagrams(mermaid);
+      document.addEventListener("themechange", function () { renderDiagrams(mermaid); });
+    }).catch(function () {
+      diagrams.forEach(function (d) {
+        d.fig.remove();
+        d.holder.hidden = false;
+      });
+    });
+  }
 
   // ---------------------------------------------------------------------------
   // Copy button on code blocks.
