@@ -1,7 +1,7 @@
 ---
 title: В гостях у KTU
 description: Расширенный доклад "Real life applications of mathematics" в Каунасском технологическом университете (KTU)
-tags: adform, academy
+tags: математика, лекции
 katex: true
 published: true
 ---

@@ -1,7 +1,7 @@
 ---
 title: Real Life Applications of Mathematics
 description: Слайды с доклада "Real life applications of mathematics" в Adform Academy
-tags: adform, academy
+tags: математика, лекции
 published: true
 ---
 

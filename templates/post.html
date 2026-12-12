@@ -2,7 +2,7 @@
 <header class="post__header">
 <h1 class="post__title">$title$</h1>
 <p class="post__meta">
-$if(author)$<span>$author$</span> · $endif$<time datetime="$datetime$">$date$</time>
+$if(draft)$<span class="badge badge--draft">Черновик</span> $endif$$if(author)$<span>$author$</span> · $endif$<time datetime="$datetime$">$date$</time>
 </p>
 <p class="post__tags">$prettytags$</p>
 </header>

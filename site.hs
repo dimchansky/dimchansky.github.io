@@ -4,8 +4,12 @@ import           Crypto.Hash (Digest, MD5, hashlazy)
 import           Control.Applicative
 import           Data.Functor ((<$>))
 import           Data.Binary (encode)
-import           Control.Monad (forM)
-import           Data.List (isSuffixOf, intercalate)
+import           Control.Monad (forM, filterM)
+import           Data.Char (toLower, isSpace)
+import           Data.Maybe (fromMaybe)
+import           Data.Ord (Down (..))
+import           System.Environment (lookupEnv)
+import           Data.List (isSuffixOf, isPrefixOf, intercalate, tails, nub, sortOn, elemIndex)
 import           Data.Monoid (mappend)
 import qualified Data.Set as S
 import           Data.Time.Clock (nominalDiffTimeToSeconds)
@@ -35,6 +39,15 @@ runHakyll :: IO ()
 runHakyll = hakyll $ do
     epoch <- preprocess $ nominalDiffTimeToSeconds <$> getPOSIXTime
 
+    -- Drafts (published: false) are left out of the public build; set
+    -- SITE_DRAFTS=1 (make build-drafts / watch-site) to preview them.
+    showDrafts <- preprocess $ maybe False (not . null) <$> lookupEnv "SITE_DRAFTS"
+    let visible pat
+            | showDrafts = return pat
+            | otherwise  = fromList . map fst . filter (isPublished . snd) <$> getAllMetadata pat
+    postsPat    <- visible "posts/*"
+    projectsPat <- visible "projects/*"
+
     let timeHash = take 6 $ show (hashlazy (encode epoch) :: Digest MD5)
     let defaultCtxWithTimeHash =
             constField "timehash" timeHash <>
@@ -50,6 +63,7 @@ runHakyll = hakyll $ do
             deIndexedUrlField "url" `mappend`
             dateFieldWith ruTimeLocale "date" "%-d %B %Y" `mappend`
             dateField "datetime" "%Y-%m-%d" `mappend`
+            draftField `mappend`
             siteCtx
     let tagsCtx tags =
             tagLinksField "prettytags" tags `mappend`
@@ -69,13 +83,23 @@ runHakyll = hakyll $ do
             applyTemplateList postItemTpl (tagsCtx tags) processed
 
     -- Build tags
-    tags <- buildTags "posts/*" (fromCapture "tags/*.html")
+    tags <- buildTags (postsPat .||. projectsPat) (fromCapture "tags/*.html")
+
+    let projectCtx =
+            deIndexedUrlField "url" `mappend`
+            draftField `mappend`
+            field "techlist" (techListField tags) `mappend`
+            field "techdata" techDataField `mappend`
+            siteCtx
+    let cardCtx =
+            field "cover" coverField `mappend`
+            projectCtx
 
     match "js/*" $ do
         route   idRoute
         compile copyFileCompiler
 
-    match "images/*" $ do
+    match "images/**" $ do
         route   idRoute
         compile copyFileCompiler
 
@@ -84,7 +108,7 @@ runHakyll = hakyll $ do
         compile $ getResourceString >>=
             withItemBody (unixFilter "sass" ["--stdin", "--style=compressed"])
 
-    match "posts/*" $ do
+    match postsPat $ do
         route wordpressRoute
         compile $ do
             underlying <- getUnderlying
@@ -101,7 +125,7 @@ runHakyll = hakyll $ do
     create ["posts.html"] $ do
         route idRoute
         compile $ do
-            posts <- loadAll "posts/*"
+            posts <- loadAll postsPat
             sorted <- recentFirst posts
             itemTpl <- loadBody "templates/postitem.html"
             list <- applyTemplateList itemTpl postCtx sorted
@@ -115,7 +139,7 @@ runHakyll = hakyll $ do
     create ["index.html"] $ do
         route idRoute
         compile $ do
-            posts <- loadAll "posts/*"
+            posts <- loadAll postsPat
             sorted <- take 10 <$> recentFirst posts
             itemTpl <- loadBody "templates/postitem.html"
             list <- applyTemplateList itemTpl postCtx sorted
@@ -128,18 +152,56 @@ runHakyll = hakyll $ do
 
     -- Post tags
     tagsRules tags $ \tag pattern -> do
-        let title = "Заметки помеченные “" ++ tag ++ "”"
+        let title = "Метка «" ++ tag ++ "»"
         route idRoute
         compile $ do
-            list <- postList tags pattern recentFirst
+            -- A tag gathers both notes and projects.
+            postsHtml <- postList tags (pattern .&&. postsPat) recentFirst
+            projectTpl <- loadBody "templates/projectitem.html"
+            projects <- sortOn itemIdentifier <$> loadAll (pattern .&&. projectsPat)
+            projectsHtml <- applyTemplateList projectTpl projectCtx projects
+            let nonEmpty key v = if null v then mempty else constField key v
             makeItem ""
-                >>= loadAndApplyTemplate "templates/posts.html"
+                >>= loadAndApplyTemplate "templates/tag.html"
                         (constField "title" title `mappend`
-                         constField "body" list `mappend`
+                         nonEmpty "posts" postsHtml `mappend`
+                         nonEmpty "projects" projectsHtml `mappend`
                          siteCtx)
                 >>= loadAndApplyTemplate "templates/default.html"
                         (constField "title" title `mappend`
                          siteCtx)
+                >>= relativizeUrls
+                >>= deIndexUrls
+
+    -- Projects: one page per projects/<slug>.markdown at /projects/<slug>/,
+    -- and /projects/ with cards grouped in the order projects.markdown lists.
+    match projectsPat $ do
+        route $ gsubRoute "\\.markdown$" (const "/index.html")
+        compile $ do
+            related <- relatedPosts postsPat =<< getUnderlying
+            let ctx = (if null related then mempty else listField "related" postCtx (return related))
+                      `mappend` projectCtx
+            pandocCustomCompiler False
+                >>= applyFilter youtubeFilter
+                >>= saveSnapshot "content"
+                >>= loadAndApplyTemplate "templates/project.html" ctx
+                >>= loadAndApplyTemplate "templates/default.html" ctx
+                >>= relativizeUrls
+                >>= deIndexUrls
+
+    match "projects.markdown" $ do
+        route $ constRoute "projects/index.html"
+        compile $ do
+            order <- maybe [] splitComma <$> (getUnderlying >>= (`getMetadataField` "groups"))
+            projects <- loadAllSnapshots projectsPat "content"
+            groups <- groupProjects order projects
+            let groupCtx =
+                    field "name" (return . fst . itemBody) `mappend`
+                    listFieldWith "projects" cardCtx (return . snd . itemBody)
+                ctx = listField "groups" groupCtx (return groups) `mappend` siteCtx
+            pandocCustomCompiler False
+                >>= loadAndApplyTemplate "templates/projects.html" ctx
+                >>= loadAndApplyTemplate "templates/default.html" ctx
                 >>= relativizeUrls
                 >>= deIndexUrls
 
@@ -149,15 +211,17 @@ runHakyll = hakyll $ do
         route idRoute
         compile $ do
             let feedCtx = postCtx `mappend` bodyField "description"
-            posts <- fmap (take 10) . recentFirst =<< loadAll "posts/*"
+            posts <- fmap (take 10) . recentFirst =<< loadAll postsPat
             renderAtom myFeedConfiguration feedCtx posts
 
     create ["sitemap.xml"] $ do
         route   idRoute
         compile $ do
-            posts <- loadAll "posts/*"
+            posts <- loadAll postsPat
+            projects <- loadAll projectsPat
             let sitemapCtx =
                     listField "posts" postCtx (return posts) <>
+                    listField "projects" projectCtx (return projects) <>
                     siteCtx
 
             makeItem ""
@@ -251,6 +315,87 @@ graphviz b@(CodeBlock (i, cls, kvs) src)
                 . T.replace "url(#" ("url(#" <> p)
                 . T.replace "href=\"#" ("href=\"#" <> p)
 graphviz b = return b
+
+--------------------------------------------------------------------------------
+-- Drafts: `published: false` in the front matter.
+isPublished :: Metadata -> Bool
+isPublished m = maybe True ((/= "false") . map toLower . trimSpace) (lookupString "published" m)
+
+draftField :: Context a
+draftField = field "draft" $ \item -> do
+    m <- getMetadata (itemIdentifier item)
+    if isPublished m then noResult "published" else return "true"
+
+trimSpace :: String -> String
+trimSpace = f . f where f = reverse . dropWhile isSpace
+
+splitComma :: String -> [String]
+splitComma = filter (not . null) . map trimSpace . go
+  where go str = case break (== ',') str of
+                   (a, [])       -> [a]
+                   (a, _ : rest) -> a : go rest
+
+-- A project's tags as chips linking to the tag page; on /projects/ the
+-- script turns them into an in-page filter (data-tech).
+techListField :: Tags -> Item a -> Compiler String
+techListField tags item = do
+    t <- getTags (itemIdentifier item)
+    if null t then noResult "no tags" else concat <$> mapM chip t
+  where
+    chip x = do
+        r <- getRoute (tagsMakeId tags x)
+        return $ "<li><a class=\"chip\" data-tech=\"" ++ escapeHtml (map toLower x)
+              ++ "\" href=\"" ++ maybe "#" toUrl r ++ "\">" ++ escapeHtml x ++ "</a></li>"
+
+-- Lower-cased technologies of a card, for the filter on /projects/.
+techDataField :: Item a -> Compiler String
+techDataField item = do
+    t <- getTags (itemIdentifier item)
+    return $ escapeHtml (unwords (map (map toLower) t))
+
+-- A card's cover: the "cover" field, else the first image of the page, else
+-- the thumbnail of its first YouTube video.
+coverField :: Item String -> Compiler String
+coverField item = do
+    c <- getMetadataField (itemIdentifier item) "cover"
+    maybe (noResult "no cover") return (maybe (firstImage (itemBody item)) Just c)
+
+firstImage :: String -> Maybe String
+firstImage s = case [x | x <- tails s, "<img" `isPrefixOf` x || "youtube.com/embed/" `isPrefixOf` x] of
+    [] -> Nothing
+    (x : _)
+        | "<img" `isPrefixOf` x -> attr "src=\"" (takeWhile (/= '>') x)
+        | otherwise ->
+            let vid = takeWhile (`notElem` ("\"?&/<" :: String)) (drop (length ("youtube.com/embed/" :: String)) x)
+            in Just ("https://img.youtube.com/vi/" ++ vid ++ "/hqdefault.jpg")
+  where
+    attr key tag = case [drop (length key) t | t <- tails tag, key `isPrefixOf` t] of
+        (v : _) -> Just (takeWhile (/= '"') v)
+        []      -> Nothing
+
+-- Notes sharing a tag with the project.
+relatedPosts :: Pattern -> Identifier -> Compiler [Item String]
+relatedPosts pat ident = do
+    topics <- getTags ident
+    if null topics then return [] else do
+        posts <- loadAll pat
+        matching <- filterM (\p -> any (`elem` topics) <$> getTags (itemIdentifier p)) posts
+        recentFirst matching
+
+-- Group project cards by their "group" field, in the given order; newest first
+-- inside a group.
+groupProjects :: [String] -> [Item String] -> Compiler [Item (String, [Item String])]
+groupProjects order items = do
+    tagged <- forM items $ \i -> do
+        g <- fromMaybe "Разное" <$> getMetadataField (itemIdentifier i) "group"
+        y <- fromMaybe "" <$> getMetadataField (itemIdentifier i) "year"
+        t <- fromMaybe "" <$> getMetadataField (itemIdentifier i) "title"
+        return (g, (Down y, t), i)
+    let rank g = (fromMaybe (length order) (elemIndex g order), g)
+        names = sortOn rank (nub [g | (g, _, _) <- tagged])
+    return [ Item (fromFilePath ("projects/group/" ++ g))
+                  (g, [i | (_, _, i) <- sortOn (\(_, k, _) -> k) [x | x@(g', _, _) <- tagged, g' == g]])
+           | g <- names ]
 
 --------------------------------------------------------------------------------
 -- Wrap every table in a scroll container so wide tables never widen the page.

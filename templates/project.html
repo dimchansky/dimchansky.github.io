@@ -1,0 +1,31 @@
+<article class="post project">
+<header class="post__header">
+<p class="project__crumb"><a href="/projects/">Проекты</a>$if(group)$ · $group$$endif$</p>
+<h1 class="post__title">$title$</h1>
+$if(description)$<p class="project__lede">$description$</p>$endif$
+<p class="post__meta">
+$if(draft)$<span class="badge badge--draft">Черновик</span> $endif$$if(year)$<span>$year$</span>$endif$$if(status)$ · <span class="project__status">$status$</span>$endif$
+</p>
+$if(techlist)$<ul class="chips" aria-label="Метки">$techlist$</ul>$endif$
+$if(demo)$<p class="project__links"><a class="button button--primary" href="$demo$">Открыть$if(demolabel)$: $demolabel$$endif$</a>$if(repo)$ <a class="button" href="$repo$">Исходный код</a>$endif$</p>
+$else$$if(repo)$<p class="project__links"><a class="button" href="$repo$">Исходный код</a></p>$endif$$endif$
+</header>
+
+<section class="post__body">
+$body$
+</section>
+
+$if(related)$
+<section class="project__related" aria-labelledby="related-title">
+<h2 id="related-title" class="listing__heading">Заметки по теме</h2>
+<ul class="post-list">
+$for(related)$
+<li class="post-list__item">
+	<a class="post-list__title" href="$url$">$title$</a>
+	<time class="post-list__date" datetime="$datetime$">$date$</time>
+</li>
+$endfor$
+</ul>
+</section>
+$endif$
+</article>

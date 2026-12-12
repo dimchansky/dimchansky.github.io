@@ -1,7 +1,7 @@
 ---
 title: Магия Haskell - вызываем джина
 description: Генерирование кода функции по ее типу с помощью джина (djinn)
-tags: haskell, djinn, windows
+tags: haskell, windows
 katex: true
 toc: true
 published: true

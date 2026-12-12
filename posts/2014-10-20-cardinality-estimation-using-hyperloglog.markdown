@@ -1,7 +1,7 @@
 ---
 title: Оценка приблизительного числа уникальных элементов в наборе данных
 description: Применение алгоритма HyperLogLog для приблизительного вычисления числа уникальных элементов в наборе данных
-tags: cardinality-estimation, big-data, LogLog, SuperLogLog, HyperLogLog
+tags: hyperloglog, алгоритмы
 katex: true
 toc: true
 published: true

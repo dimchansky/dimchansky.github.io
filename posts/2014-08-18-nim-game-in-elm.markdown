@@ -1,7 +1,7 @@
 ---
 title: Ним на Elm
 description: Игра Ним написанная на языке программирования Elm
-tags: nim, game, elm, frp, haskell
+tags: elm, haskell, игры
 published: true
 ---
 

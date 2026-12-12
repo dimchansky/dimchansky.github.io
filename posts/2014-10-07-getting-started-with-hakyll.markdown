@@ -1,7 +1,7 @@
 ---
 title: Создаем блог с помощью Hakyll
 description: Подробное описание процесса создания блога на github с помощью Hakyll под Windows
-tags: hakyll, haskell, windows
+tags: блог, haskell, windows
 katex: true
 published: true
 ---

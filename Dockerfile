@@ -48,6 +48,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get purge -y curl && apt-get autoremove -y \
     && rm -rf /var/lib/apt/lists/*
 
+# UTF-8 for the site binary and the tools it pipes text through (sass, dot):
+# their output and warnings carry non-ASCII characters.
+ENV LANG=C.UTF-8 LC_ALL=C.UTF-8
+
 # Set the working directory in the final image
 WORKDIR /app
 

@@ -14,9 +14,19 @@ build-site:
 	  $(IMAGE_NAME) \
 	  rebuild
 
+# Same as build-site, but drafts (published: false) are built too.
+.PHONY: build-drafts
+build-drafts:
+	docker run --rm \
+	  -e SITE_DRAFTS=1 \
+	  -v "$(PWD):/app" \
+	  $(IMAGE_NAME) \
+	  rebuild
+
 .PHONY: watch-site
 watch-site:
 	docker run --rm \
+	  -e SITE_DRAFTS=1 \
 	  -v "$(PWD):/app" \
 	  -p 8080:8080 \
 	  $(IMAGE_NAME) \

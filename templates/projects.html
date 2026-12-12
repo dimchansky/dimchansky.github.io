@@ -1,0 +1,27 @@
+<article class="projects">
+<header class="post__header">
+<h1 class="post__title">$title$</h1>
+</header>
+<div class="projects__intro">
+$body$
+</div>
+<p class="projects__filter" hidden>Показаны проекты с <span class="chip chip--static"></span> <a class="projects__reset" href="/projects/">Показать все</a></p>
+$for(groups)$
+<section class="project-group">
+<h2 class="project-group__title">$name$</h2>
+<ul class="project-grid">
+$for(projects)$
+<li class="card$if(cover)$ card--cover$endif$" data-tech="$techdata$">
+	$if(cover)$<img class="card__cover" src="$cover$" alt="" loading="lazy" decoding="async">$else$<div class="card__cover card__cover--text" aria-hidden="true"><span>$title$</span></div>$endif$
+	<div class="card__body">
+		<h3 class="card__title"><a class="card__link" href="$url$">$title$</a>$if(draft)$ <span class="badge badge--draft">Черновик</span>$endif$</h3>
+		$if(description)$<p class="card__desc">$description$</p>$endif$
+		$if(techlist)$<ul class="chips chips--small" aria-label="Метки">$techlist$</ul>$endif$
+		<p class="card__meta">$if(year)$<span>$year$</span>$endif$$if(status)$<span>$status$</span>$endif$$if(demo)$<a class="card__try" href="$demo$">Попробовать<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>$endif$</p>
+	</div>
+</li>
+$endfor$
+</ul>
+</section>
+$endfor$
+</article>

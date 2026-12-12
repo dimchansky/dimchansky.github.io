@@ -1,7 +1,7 @@
 ---
 title: Имплементация HyperLogLog на C#
 description: Имплементация алгоритма HyperLogLog для приблизительного вычисления числа уникальных элементов в наборе данных на C#
-tags: cardinality-estimation, big-data, HyperLogLog, C#, FNV, MurmurHash3
+tags: c#, hyperloglog, алгоритмы
 katex: true
 toc: true
 published: true
