@@ -29,14 +29,17 @@ RUN cabal install --overwrite-policy=always --install-method=copy --installdir=/
 FROM debian:bookworm-slim
 
 # Runtime dependencies: GMP for the site binary, Graphviz for ```dot blocks,
-# libvips for the smaller copies of large images; curl/ca-certificates only
-# to fetch sass
+# libvips for the smaller copies of large images, Node.js and KaTeX to render
+# formulas (tools/katex-render.js); curl/ca-certificates only to fetch sass
+# and KaTeX. KATEX_VERSION must match the stylesheet in templates/default.html.
 ARG SASS_VERSION=1.83.4
+ARG KATEX_VERSION=0.19.1
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libgmp10 \
     graphviz \
     fonts-dejavu-core \
     libvips-tools \
+    nodejs \
     ca-certificates \
     curl \
     && arch="$(dpkg --print-architecture)" \
@@ -44,6 +47,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && curl -fsSL "https://github.com/sass/dart-sass/releases/download/${SASS_VERSION}/dart-sass-${SASS_VERSION}-linux-${sass_arch}.tar.gz" \
        | tar -xz -C /opt \
     && ln -s /opt/dart-sass/sass /usr/local/bin/sass \
+    && mkdir /opt/katex \
+    && curl -fsSL "https://registry.npmjs.org/katex/-/katex-${KATEX_VERSION}.tgz" \
+       | tar -xz -C /opt/katex --strip-components=1 \
     && apt-get purge -y curl && apt-get autoremove -y \
     && rm -rf /var/lib/apt/lists/*
 

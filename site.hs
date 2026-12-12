@@ -4,7 +4,7 @@ import           Crypto.Hash (Digest, MD5, hashlazy)
 import           Control.Applicative
 import           Data.Functor ((<$>))
 import           Data.Binary (encode)
-import           Control.Monad (forM, forM_, filterM)
+import           Control.Monad (forM, forM_, filterM, (<=<))
 import           Data.Char (toLower, isSpace)
 import           Data.Maybe (fromMaybe)
 import           Data.Ord (Down (..))
@@ -25,8 +25,9 @@ import           Text.Pandoc.Options
 import           Text.Pandoc.Templates
 import           Text.Pandoc.SideNote (usingSideNotes)
 import           Text.Pandoc.Extensions (enableExtension)
-import           Text.Pandoc.Definition (Pandoc, Block (..), Inline (..))
-import           Text.Pandoc.Walk (walk, walkM)
+import           Text.Pandoc.Definition (Pandoc, Block (..), Inline (..), MathType (..), Format (..))
+import           Text.Pandoc.Walk (walk, walkM, query)
+import           Data.IORef (newIORef, atomicModifyIORef')
 import qualified Data.Text as T
 import           System.Exit (ExitCode (..))
 import           System.Process (readProcessWithExitCode)
@@ -308,7 +309,38 @@ pandocCustomCompiler imageSizes withTOC = do
         pandocCompilerWithTransformM
             defaultHakyllReaderOptions
             writerOptions
-            (fmap (usingSideNotes . walk wrapTables . walk (lazyImages . responsiveImage imageSizes)) . walkM graphviz)
+            (fmap (usingSideNotes . walk wrapTables . walk (lazyImages . responsiveImage imageSizes)) . (katexMath <=< walkM graphviz))
+
+--------------------------------------------------------------------------------
+-- $...$ and $$...$$ formulas are rendered by KaTeX at build time
+-- (tools/katex-render.js, one node run per page), so readers get finished
+-- HTML and need only KaTeX's stylesheet and fonts, not its scripts.
+katexMath :: Pandoc -> Compiler Pandoc
+katexMath doc
+    | null formulas = return doc
+    | otherwise = do
+        (code, out, err) <- unsafeCompiler $
+            readProcessWithExitCode "node" ["tools/katex-render.js"] input
+        let rendered = splitOnNul out
+        if code /= ExitSuccess || length rendered /= length formulas
+            then fail ("KaTeX failed: " ++ err)
+            else unsafeCompiler $ do
+                rest <- newIORef rendered
+                let swap (Math t _) = do
+                        html <- atomicModifyIORef' rest (\(h : hs) -> (hs, h))
+                        let cls = case t of DisplayMath -> "math display"; InlineMath -> "math inline"
+                        return (RawInline (Format "html")
+                                    (T.pack ("<span class=\"" ++ cls ++ "\">" ++ html ++ "</span>")))
+                    swap i = return i
+                walkM swap doc
+  where
+    formulas = query (\i -> case i of Math t tex -> [(t, tex)]; _ -> []) doc
+    input = intercalate "\0" [kind t : T.unpack tex | (t, tex) <- formulas]
+    kind DisplayMath = 'D'
+    kind InlineMath  = 'I'
+    splitOnNul s = case break (== '\0') s of
+        (a, [])       -> [a]
+        (a, _ : rest) -> a : splitOnNul rest
 
 --------------------------------------------------------------------------------
 -- ```dot (or ```graphviz) blocks become inline SVG at build time.
