@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
     <title>Непутёвые заметки Димчанского</title>
+    <subtitle><![CDATA[Множество непутёвых заметок Димчанского]]></subtitle>
     <link href="https://dimchansky.github.io/atom.xml" rel="self" />
     <link href="https://dimchansky.github.io" />
     <id>https://dimchansky.github.io/atom.xml</id>

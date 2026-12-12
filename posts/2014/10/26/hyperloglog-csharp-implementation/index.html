@@ -1,64 +1,75 @@
 <!DOCTYPE html>
 <html lang="ru">
-    <head>
-		<meta charset="utf-8" />
-		<meta http-equiv="X-UA-Compatible" content="chrome=1" />
-        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<meta name="author" content="Dmitrij Koniajev" />
+	<meta name="description" content="Имплементация алгоритма HyperLogLog для приблизительного вычисления числа уникальных элементов в наборе данных на C#" />
+	<meta name="color-scheme" content="light dark" />
+	<title>Имплементация HyperLogLog на C# - Непутёвые заметки Димчанского</title>
+	<script>
+		(function () {
+			try {
+				var t = localStorage.getItem("theme");
+				if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+			} catch (e) {}
+		})();
+	</script>
+	<link rel="stylesheet" href="../../../../../css/main.min.css?v=83d698" />
+	<link rel="alternate" type="application/atom+xml" title="Непутёвые заметки Димчанского" href="../../../../../atom.xml" />
 
-		<meta name="author" content="Dmitrij Koniajev" />		
-        <title>Имплементация HyperLogLog на C# - Непутёвые заметки Димчанского</title>
-		<link href="//maxcdn.bootstrapcdn.com/font-awesome/4.2.0/css/font-awesome.min.css" rel="stylesheet" />
-		<style>
-			@import url("https://fonts.googleapis.com/css2?family=Fira+Mono:wght@400;500&family=Fira+Sans:ital,wght@0,300;0,400;0,500;1,300;1,400;1,500&family=Merriweather:ital,wght@0,300;0,400;1,300;1,400&display=swap");
-		</style>
-		<link rel="stylesheet" href="../../../../../css/main.min.css?v=c04fa8" />
+	<!-- Google tag (gtag.js) -->
+	<script async src="https://www.googletagmanager.com/gtag/js?id=G-B1YE0YL6FD"></script>
+	<script>
+		window.dataLayer = window.dataLayer || [];
+		function gtag(){dataLayer.push(arguments);}
+		gtag('js', new Date());
+		gtag('config', 'G-B1YE0YL6FD');
+	</script>
 
-		<!-- Google tag (gtag.js) -->
-		<script async src="https://www.googletagmanager.com/gtag/js?id=G-B1YE0YL6FD"></script>
-		<script>
-			window.dataLayer = window.dataLayer || [];
-			function gtag(){dataLayer.push(arguments);}
-			gtag('js', new Date());
-			gtag('config', 'G-B1YE0YL6FD');
-		</script>
-
-		
-		<!-- KaTeX -->
-		<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.7/dist/katex.min.css" integrity="sha384-3UiQGuEI4TTMaFmGIZumfRPtfKQ3trwQE2JgosJxCnGmQpL/lJdjpcHkaaFwHlcI" crossorigin="anonymous" />
-		<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.7/dist/katex.min.js" integrity="sha384-G0zcxDFp5LWZtDuRMnBkk3EphCK1lhEf4UEyEM693ka574TZGwo4IWwS6QLzM/2t" crossorigin="anonymous"></script>
-		<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.7/dist/contrib/auto-render.min.js" integrity="sha384-+VBxd3r6XgURycqtZ117nYw44OOcIax56Z4dCRWbxyPt0Koah1uHoK0o4+/RRE05" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script>
-		<!-- End KaTeX Code -->
-		
-    </head>
-	<body>
-	<div id="wrapper">
-		<div id="header">
-			<div class="header-logo"><h1><a href="../../../../../">Непутёвые заметки Димчанского</a></h1></div>
-			<div class="header-links">
-				<a href="https://twitter.com/dimchansky"><i class="fa fa-twitter fa-fw fa-2x"></i></a>
-				<a href="https://github.com/dimchansky"><i class="fa fa-github fa-fw fa-2x"></i></a>
-				<a href="https://www.linkedin.com/in/dimchansky"><i class="fa fa-linkedin fa-fw fa-2x"></i></a>
-				<a href="https://www.youtube.com/user/Dimchansky"><i class="fa fa-youtube fa-fw fa-2x"></i></a>
-				<a href="../../../../../atom.xml"><i class="fa fa-rss fa-fw fa-2x"></i></a>
-			</div>
+	
+	<!-- KaTeX -->
+	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.7/dist/katex.min.css" integrity="sha384-3UiQGuEI4TTMaFmGIZumfRPtfKQ3trwQE2JgosJxCnGmQpL/lJdjpcHkaaFwHlcI" crossorigin="anonymous" />
+	<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.7/dist/katex.min.js" integrity="sha384-G0zcxDFp5LWZtDuRMnBkk3EphCK1lhEf4UEyEM693ka574TZGwo4IWwS6QLzM/2t" crossorigin="anonymous"></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.7/dist/contrib/auto-render.min.js" integrity="sha384-+VBxd3r6XgURycqtZ117nYw44OOcIax56Z4dCRWbxyPt0Koah1uHoK0o4+/RRE05" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script>
+	<!-- End KaTeX Code -->
+	
+	<script defer src="../../../../../js/site.js?v=83d698"></script>
+</head>
+<body>
+	<header class="site-header">
+		<div class="site-header__inner">
+			<a class="site-title" href="../../../../../">Непутёвые заметки Димчанского</a>
+			<nav class="site-links" aria-label="Профили">
+				<a href="https://x.com/dimchansky" aria-label="X (Twitter)" title="X (Twitter)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"></path></svg></a>
+				<a href="https://github.com/dimchansky" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"></path></svg></a>
+				<a href="https://www.linkedin.com/in/dimchansky" aria-label="LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"></path></svg></a>
+				<a href="https://t.me/dimchansky" aria-label="Telegram" title="Telegram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"></path></svg></a>
+				<a href="https://www.youtube.com/user/Dimchansky" aria-label="YouTube" title="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"></path></svg></a>
+				<a href="../../../../../atom.xml" aria-label="RSS-лента" title="RSS-лента"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.199 24C19.199 13.467 10.533 4.8 0 4.8V0c13.165 0 24 10.835 24 24h-4.801zM3.291 17.415c1.814 0 3.293 1.479 3.293 3.295 0 1.813-1.485 3.29-3.301 3.29C1.47 24 0 22.526 0 20.71s1.475-3.294 3.291-3.295zM15.909 24h-4.665c0-6.169-5.075-11.245-11.244-11.245V8.09c8.727 0 15.909 7.184 15.909 15.91z"></path></svg></a>
+				<button class="theme-toggle" type="button" aria-label="Тёмная тема" title="Переключить тему">
+					<svg class="theme-toggle__moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+					<svg class="theme-toggle__sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+				</button>
+			</nav>
 		</div>
+	</header>
 
-		<div id="content">
-			<article>
-<header>
-<h1>Имплементация HyperLogLog на C#</h1>
-
-<p>Дата: <strong>October 26, 2014</strong></p>
-<p>Метки: <a title="All pages tagged 'cardinality-estimation'." href="../../../../../tags/cardinality-estimation.html" rel="tag">cardinality-estimation</a>, <a title="All pages tagged 'big-data'." href="../../../../../tags/big-data.html" rel="tag">big-data</a>, <a title="All pages tagged 'HyperLogLog'." href="../../../../../tags/HyperLogLog.html" rel="tag">HyperLogLog</a>, <a title="All pages tagged 'C#'." href="../../../../../tags/C%23.html" rel="tag">C#</a>, <a title="All pages tagged 'FNV'." href="../../../../../tags/FNV.html" rel="tag">FNV</a>, <a title="All pages tagged 'MurmurHash3'." href="../../../../../tags/MurmurHash3.html" rel="tag">MurmurHash3</a></p>
+	<main id="content" class="site-main">
+		<article class="post">
+<header class="post__header">
+<h1 class="post__title">Имплементация HyperLogLog на C#</h1>
+<p class="post__meta">
+<time datetime="2014-10-26">26 октября 2014</time>
+</p>
+<p class="post__tags"><a class="tag" rel="tag" href="../../../../../tags/cardinality-estimation.html">cardinality-estimation</a> <a class="tag" rel="tag" href="../../../../../tags/big-data.html">big-data</a> <a class="tag" rel="tag" href="../../../../../tags/HyperLogLog.html">HyperLogLog</a> <a class="tag" rel="tag" href="../../../../../tags/C%23.html">C#</a> <a class="tag" rel="tag" href="../../../../../tags/FNV.html">FNV</a> <a class="tag" rel="tag" href="../../../../../tags/MurmurHash3.html">MurmurHash3</a></p>
 </header>
 
-<section>
+<section class="post__body">
 
-<nav id="toc" role="doc-toc">
-<strong>Содержание</strong>
-<label for="contents">⊕</label>
-<input type="checkbox" id="contents">
+<nav id="toc" class="toc" aria-labelledby="toc-title">
+<details class="toc__details">
+<summary class="toc__summary"><span id="toc-title">Содержание</span><svg class="toc__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></summary>
 <ul>
 <li><a href="#описание-реализованных-методов" id="toc-описание-реализованных-методов">Описание реализованных методов</a></li>
 <li><a href="#проверяем-правильность-работы-алгоритма-на-случайных-данных" id="toc-проверяем-правильность-работы-алгоритма-на-случайных-данных">Проверяем правильность работы алгоритма на случайных данных</a></li>
@@ -67,6 +78,7 @@
 <li><a href="#MurmurHash3" id="toc-MurmurHash3">Имплементация хеш-функции MurmurHash3 на C#</a></li>
 <li><a href="#HyperLogLogCode" id="toc-HyperLogLogCode">Имплементация алгоритма HyperLogLog на C#</a></li>
 </ul>
+</details>
 </nav>
 <h2 id="описание-реализованных-методов">Описание реализованных методов</h2>
 <p>Исходя из <a href="../../../../../posts/2014/10/20/cardinality-estimation-using-hyperloglog/#HyperLogLog">описания алгоритма HyperLogLog</a>
@@ -131,6 +143,7 @@
 <span id="testCode-20"><a href="#testCode-20" aria-hidden="true" tabindex="-1"></a>    Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span><span class="st">&quot;|{0,17}|{1,12:0.00}|{2,10:0.0000}|&quot;</span><span class="op">,</span> cnt<span class="op">,</span> estimateCount<span class="op">,</span> Math<span class="op">.</span><span class="fu">Abs</span><span class="op">(</span>cnt <span class="op">-</span> estimateCount<span class="op">)/</span>cnt<span class="op">*</span><span class="fl">100.0</span><span class="op">);</span></span>
 <span id="testCode-21"><a href="#testCode-21" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <p>При k=10 получается такая таблица (стандартная ошибка \( \frac { 1.04 }{ \sqrt { { 2 }^{ 10 } } } = 3.25\)%):</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Таблица">
 <table>
 <thead>
 <tr>
@@ -217,7 +230,9 @@
 </tr>
 </tbody>
 </table>
+</div>
 <p>При k=16 получается такая таблица (стандартная ошибка \( \frac { 1.04 }{ \sqrt { { 2 }^{ 16 } } } = 0.40625\)%):</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Таблица">
 <table>
 <thead>
 <tr>
@@ -304,6 +319,7 @@
 </tr>
 </tbody>
 </table>
+</div>
 <p>Как видим ошибки оценок довольно неплохо укладываются в теорию. Теперь можно взять какой-нибудь набор данных и выбрать хеш-функцию для него.</p>
 <h2 id="выбираем-функцию-хеширования">Выбираем функцию хеширования</h2>
 <p>Как выше было сказано в описании, выбору хеш-функции следует уделить особое внимание по нескольким причинам:</p>
@@ -340,6 +356,7 @@
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>                        <span class="op">.</span><span class="fu">Select</span><span class="op">(</span>BitConverter<span class="op">.</span><span class="fu">GetBytes</span><span class="op">)</span> <span class="co">// конвертируем в массив из 4-х байтов</span></span>
 <span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>                        <span class="op">.</span><span class="fu">Select</span><span class="op">(</span>Fnv1AHash<span class="op">))</span>            <span class="co">// применим к каждому массиву хеш-функцию</span></span></code></pre></div>
 <p>При k=10 получим такие результаты:</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Таблица">
 <table>
 <thead>
 <tr>
@@ -426,6 +443,7 @@
 </tr>
 </tbody>
 </table>
+</div>
 <p>Как видим, хеш-функция для наших входных данных (последовательности целых чисел начиная с нуля) не достаточно хороша, т.к. ошибка очень большая получается.
 Что можно сделать? Можно попробовать сделать два раунда хеширования - сначала хешируем входные данные, затем хешируем полученный хеш:</p>
 <div class="sourceCode" id="cb5"><pre class="sourceCode cs"><code class="sourceCode cs"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">foreach</span> <span class="op">(</span><span class="dt">var</span> hash <span class="kw">in</span> Enumerable</span>
@@ -435,6 +453,7 @@
 <span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>                        <span class="op">.</span><span class="fu">Select</span><span class="op">(</span>BitConverter<span class="op">.</span><span class="fu">GetBytes</span><span class="op">)</span> <span class="co">// конвертируем каждый хеш в массив из 4-х байтов</span></span>
 <span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>                        <span class="op">.</span><span class="fu">Select</span><span class="op">(</span>Fnv1AHash<span class="op">))</span>            <span class="co">// применим к каждому массиву снова хеш-функцию</span></span></code></pre></div>
 <p>Теперь при k=10 результаты заметно улучшились:</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Таблица">
 <table>
 <thead>
 <tr>
@@ -521,6 +540,7 @@
 </tr>
 </tbody>
 </table>
+</div>
 <p>Многие эксперименты показывают, что <a href="http://en.wikipedia.org/wiki/MurmurHash">MurmurHash3</a> хоть и не является криптографически-безопасной хеш-функцией,
 но обладает хорошим распределением, обладает высокой скоростью и устойчивостью к коллизиям. За основу была взята <a href="https://gist.github.com/automatonic/3725443">эта реализация</a>
 и немного <a href="#MurmurHash3">допилена напильником</a>.</p>
@@ -530,6 +550,7 @@
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>                        <span class="op">.</span><span class="fu">Select</span><span class="op">(</span>BitConverter<span class="op">.</span><span class="fu">GetBytes</span><span class="op">)</span> <span class="co">// конвертируем в массив из 4-х байтов</span></span>
 <span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>                        <span class="op">.</span><span class="fu">Select</span><span class="op">(</span>MurMurHash3<span class="op">.</span><span class="fu">Hash</span><span class="op">))</span>     <span class="co">// применим к каждому массиву хеш-функцию</span></span></code></pre></div>
 <p>были полученные такие результаты при k=10:</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Таблица">
 <table>
 <thead>
 <tr>
@@ -616,7 +637,9 @@
 </tr>
 </tbody>
 </table>
+</div>
 <p>При k=16:</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Таблица">
 <table>
 <thead>
 <tr>
@@ -703,6 +726,7 @@
 </tr>
 </tbody>
 </table>
+</div>
 <p>Таким образом MurmurHash3 оказалась действительно неплохой хеш-функцией в нашем случае.</p>
 <h2 id="объединяем-результаты">Объединяем результаты</h2>
 <p>Теперь наглядно убедимся, что можно объединять результаты оценки уникальных элементов. Для этого возьмем числа из интервала [0, 9999]
@@ -755,191 +779,192 @@
 можно поделить его на несколько частей, параллельно там найти максимумы, а потом среди максимумов найти один единственный максимум. То же самое
 происходит в нашем случае на уровне отдельных регистров.</p>
 <h2 id="MurmurHash3">Имплементация хеш-функции MurmurHash3 на C#</h2>
-<div class="sourceCode" id="cb11"><pre class="sourceCode numberSource cs numberLines"><code class="sourceCode cs"><span id="cb11-1"><a href="#cb11-1"></a><span class="kw">public</span> <span class="kw">static</span> <span class="kw">class</span> MurMurHash3</span>
-<span id="cb11-2"><a href="#cb11-2"></a><span class="op">{</span></span>
-<span id="cb11-3"><a href="#cb11-3"></a>    <span class="dt">const</span> <span class="dt">uint</span> seed <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb11-4"><a href="#cb11-4"></a> </span>
-<span id="cb11-5"><a href="#cb11-5"></a>    <span class="kw">public</span> <span class="kw">static</span> <span class="dt">int</span> <span class="fu">Hash</span><span class="op">(</span><span class="dt">byte</span><span class="op">[]</span> bytes<span class="op">)</span></span>
-<span id="cb11-6"><a href="#cb11-6"></a>    <span class="op">{</span></span>
-<span id="cb11-7"><a href="#cb11-7"></a>        <span class="kw">unchecked</span></span>
-<span id="cb11-8"><a href="#cb11-8"></a>        <span class="op">{</span></span>
-<span id="cb11-9"><a href="#cb11-9"></a>            <span class="dt">const</span> <span class="dt">uint</span> c1 <span class="op">=</span> <span class="bn">0xcc9e2d51</span><span class="op">;</span></span>
-<span id="cb11-10"><a href="#cb11-10"></a>            <span class="dt">const</span> <span class="dt">uint</span> c2 <span class="op">=</span> <span class="bn">0x1b873593</span><span class="op">;</span></span>
-<span id="cb11-11"><a href="#cb11-11"></a>    </span>
-<span id="cb11-12"><a href="#cb11-12"></a>            <span class="dt">uint</span> h1 <span class="op">=</span> seed<span class="op">;</span></span>
-<span id="cb11-13"><a href="#cb11-13"></a>            <span class="dt">uint</span> k1 <span class="op">=</span> <span class="dv">0</span><span class="op">;</span>        </span>
-<span id="cb11-14"><a href="#cb11-14"></a>    </span>
-<span id="cb11-15"><a href="#cb11-15"></a>            <span class="kw">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> bytes<span class="op">.</span><span class="fu">Length</span><span class="op">;</span> i <span class="op">=</span> i <span class="op">+</span> <span class="dv">4</span><span class="op">)</span></span>
-<span id="cb11-16"><a href="#cb11-16"></a>            <span class="op">{</span></span>
-<span id="cb11-17"><a href="#cb11-17"></a>                <span class="dt">var</span> chunkLength <span class="op">=</span> bytes<span class="op">.</span><span class="fu">Length</span> <span class="op">-</span> i<span class="op">;</span></span>
-<span id="cb11-18"><a href="#cb11-18"></a>                <span class="kw">switch</span><span class="op">(</span>chunkLength<span class="op">)</span></span>
-<span id="cb11-19"><a href="#cb11-19"></a>                <span class="op">{</span></span>
-<span id="cb11-20"><a href="#cb11-20"></a>                    <span class="kw">case</span> <span class="dv">4</span><span class="op">:</span></span>
-<span id="cb11-21"><a href="#cb11-21"></a>                        k1 <span class="op">=</span> <span class="op">(</span><span class="dt">uint</span><span class="op">)(</span>bytes<span class="op">[</span>i<span class="op">]</span> <span class="op">|</span> bytes<span class="op">[</span>i <span class="op">+</span> <span class="dv">1</span><span class="op">]</span> <span class="op">&lt;&lt;</span> <span class="dv">8</span> <span class="op">|</span> bytes<span class="op">[</span>i <span class="op">+</span> <span class="dv">2</span><span class="op">]</span> <span class="op">&lt;&lt;</span> <span class="dv">16</span> <span class="op">|</span> bytes<span class="op">[</span>i <span class="op">+</span> <span class="dv">3</span><span class="op">]</span> <span class="op">&lt;&lt;</span> <span class="dv">24</span><span class="op">);</span></span>
-<span id="cb11-22"><a href="#cb11-22"></a>    </span>
-<span id="cb11-23"><a href="#cb11-23"></a>                        k1 <span class="op">*=</span> c1<span class="op">;</span></span>
-<span id="cb11-24"><a href="#cb11-24"></a>                        k1 <span class="op">=</span> <span class="fu">rotl32</span><span class="op">(</span>k1<span class="op">,</span> <span class="dv">15</span><span class="op">);</span></span>
-<span id="cb11-25"><a href="#cb11-25"></a>                        k1 <span class="op">*=</span> c2<span class="op">;</span></span>
-<span id="cb11-26"><a href="#cb11-26"></a>    </span>
-<span id="cb11-27"><a href="#cb11-27"></a>                        h1 <span class="op">^=</span> k1<span class="op">;</span></span>
-<span id="cb11-28"><a href="#cb11-28"></a>                        h1 <span class="op">=</span> <span class="fu">rotl32</span><span class="op">(</span>h1<span class="op">,</span> <span class="dv">13</span><span class="op">);</span></span>
-<span id="cb11-29"><a href="#cb11-29"></a>                        h1 <span class="op">=</span> h1 <span class="op">*</span> <span class="dv">5</span> <span class="op">+</span> <span class="bn">0xe6546b64</span><span class="op">;</span></span>
-<span id="cb11-30"><a href="#cb11-30"></a>                        <span class="kw">break</span><span class="op">;</span></span>
-<span id="cb11-31"><a href="#cb11-31"></a>                    <span class="kw">case</span> <span class="dv">3</span><span class="op">:</span></span>
-<span id="cb11-32"><a href="#cb11-32"></a>                        k1 <span class="op">=</span> <span class="op">(</span><span class="dt">uint</span><span class="op">)(</span>bytes<span class="op">[</span>i<span class="op">]</span> <span class="op">|</span> bytes<span class="op">[</span>i <span class="op">+</span> <span class="dv">1</span><span class="op">]</span> <span class="op">&lt;&lt;</span> <span class="dv">8</span> <span class="op">|</span> bytes<span class="op">[</span>i <span class="op">+</span> <span class="dv">2</span><span class="op">]</span> <span class="op">&lt;&lt;</span> <span class="dv">16</span><span class="op">);</span></span>
-<span id="cb11-33"><a href="#cb11-33"></a>                        k1 <span class="op">*=</span> c1<span class="op">;</span></span>
-<span id="cb11-34"><a href="#cb11-34"></a>                        k1 <span class="op">=</span> <span class="fu">rotl32</span><span class="op">(</span>k1<span class="op">,</span> <span class="dv">15</span><span class="op">);</span></span>
-<span id="cb11-35"><a href="#cb11-35"></a>                        k1 <span class="op">*=</span> c2<span class="op">;</span></span>
-<span id="cb11-36"><a href="#cb11-36"></a>                        h1 <span class="op">^=</span> k1<span class="op">;</span></span>
-<span id="cb11-37"><a href="#cb11-37"></a>                        <span class="kw">break</span><span class="op">;</span></span>
-<span id="cb11-38"><a href="#cb11-38"></a>                    <span class="kw">case</span> <span class="dv">2</span><span class="op">:</span></span>
-<span id="cb11-39"><a href="#cb11-39"></a>                        k1 <span class="op">=</span> <span class="op">(</span><span class="dt">uint</span><span class="op">)</span> <span class="op">(</span>bytes<span class="op">[</span>i<span class="op">]</span> <span class="op">|</span> bytes<span class="op">[</span>i <span class="op">+</span> <span class="dv">1</span><span class="op">]</span> <span class="op">&lt;&lt;</span> <span class="dv">8</span><span class="op">);</span></span>
-<span id="cb11-40"><a href="#cb11-40"></a>                        k1 <span class="op">*=</span> c1<span class="op">;</span></span>
-<span id="cb11-41"><a href="#cb11-41"></a>                        k1 <span class="op">=</span> <span class="fu">rotl32</span><span class="op">(</span>k1<span class="op">,</span> <span class="dv">15</span><span class="op">);</span></span>
-<span id="cb11-42"><a href="#cb11-42"></a>                        k1 <span class="op">*=</span> c2<span class="op">;</span></span>
-<span id="cb11-43"><a href="#cb11-43"></a>                        h1 <span class="op">^=</span> k1<span class="op">;</span></span>
-<span id="cb11-44"><a href="#cb11-44"></a>                        <span class="kw">break</span><span class="op">;</span></span>
-<span id="cb11-45"><a href="#cb11-45"></a>                    <span class="kw">case</span> <span class="dv">1</span><span class="op">:</span></span>
-<span id="cb11-46"><a href="#cb11-46"></a>                        k1 <span class="op">=</span> <span class="op">(</span><span class="dt">uint</span><span class="op">)(</span>bytes<span class="op">[</span>i<span class="op">]);</span></span>
-<span id="cb11-47"><a href="#cb11-47"></a>                        k1 <span class="op">*=</span> c1<span class="op">;</span></span>
-<span id="cb11-48"><a href="#cb11-48"></a>                        k1 <span class="op">=</span> <span class="fu">rotl32</span><span class="op">(</span>k1<span class="op">,</span> <span class="dv">15</span><span class="op">);</span></span>
-<span id="cb11-49"><a href="#cb11-49"></a>                        k1 <span class="op">*=</span> c2<span class="op">;</span></span>
-<span id="cb11-50"><a href="#cb11-50"></a>                        h1 <span class="op">^=</span> k1<span class="op">;</span></span>
-<span id="cb11-51"><a href="#cb11-51"></a>                        <span class="kw">break</span><span class="op">;</span>              </span>
-<span id="cb11-52"><a href="#cb11-52"></a>                <span class="op">}</span>           </span>
-<span id="cb11-53"><a href="#cb11-53"></a>            <span class="op">}</span></span>
-<span id="cb11-54"><a href="#cb11-54"></a>                    </span>
-<span id="cb11-55"><a href="#cb11-55"></a>            h1 <span class="op">^=</span> <span class="op">(</span><span class="dt">uint</span><span class="op">)</span>bytes<span class="op">.</span><span class="fu">Length</span><span class="op">;</span></span>
-<span id="cb11-56"><a href="#cb11-56"></a>            h1 <span class="op">=</span> <span class="fu">finalizer32</span><span class="op">(</span>h1<span class="op">);</span></span>
-<span id="cb11-57"><a href="#cb11-57"></a>    </span>
-<span id="cb11-58"><a href="#cb11-58"></a>            <span class="kw">return</span> <span class="op">(</span><span class="dt">int</span><span class="op">)</span>h1<span class="op">;</span>         </span>
-<span id="cb11-59"><a href="#cb11-59"></a>        <span class="op">}</span></span>
-<span id="cb11-60"><a href="#cb11-60"></a>    <span class="op">}</span></span>
-<span id="cb11-61"><a href="#cb11-61"></a>    </span>
-<span id="cb11-62"><a href="#cb11-62"></a>    <span class="kw">private</span> <span class="kw">static</span> <span class="dt">uint</span> <span class="fu">rotl32</span><span class="op">(</span><span class="dt">uint</span> x<span class="op">,</span> <span class="dt">byte</span> r<span class="op">)</span></span>
-<span id="cb11-63"><a href="#cb11-63"></a>    <span class="op">{</span></span>
-<span id="cb11-64"><a href="#cb11-64"></a>        <span class="kw">return</span> <span class="op">(</span>x <span class="op">&lt;&lt;</span> r<span class="op">)</span> <span class="op">|</span> <span class="op">(</span>x <span class="op">&gt;&gt;</span> <span class="op">(</span><span class="dv">32</span> <span class="op">-</span> r<span class="op">));</span></span>
-<span id="cb11-65"><a href="#cb11-65"></a>    <span class="op">}</span></span>
-<span id="cb11-66"><a href="#cb11-66"></a> </span>
-<span id="cb11-67"><a href="#cb11-67"></a>    <span class="kw">private</span> <span class="kw">static</span> <span class="dt">uint</span> <span class="fu">finalizer32</span><span class="op">(</span><span class="dt">uint</span> h<span class="op">)</span></span>
-<span id="cb11-68"><a href="#cb11-68"></a>    <span class="op">{</span></span>
-<span id="cb11-69"><a href="#cb11-69"></a>        <span class="kw">unchecked</span></span>
-<span id="cb11-70"><a href="#cb11-70"></a>        <span class="op">{</span></span>
-<span id="cb11-71"><a href="#cb11-71"></a>            h <span class="op">^=</span> h <span class="op">&gt;&gt;</span> <span class="dv">16</span><span class="op">;</span></span>
-<span id="cb11-72"><a href="#cb11-72"></a>            h <span class="op">*=</span> <span class="bn">0x85ebca6b</span><span class="op">;</span></span>
-<span id="cb11-73"><a href="#cb11-73"></a>            h <span class="op">^=</span> h <span class="op">&gt;&gt;</span> <span class="dv">13</span><span class="op">;</span></span>
-<span id="cb11-74"><a href="#cb11-74"></a>            h <span class="op">*=</span> <span class="bn">0xc2b2ae35</span><span class="op">;</span></span>
-<span id="cb11-75"><a href="#cb11-75"></a>            h <span class="op">^=</span> h <span class="op">&gt;&gt;</span> <span class="dv">16</span><span class="op">;</span></span>
-<span id="cb11-76"><a href="#cb11-76"></a>            <span class="kw">return</span> h<span class="op">;</span>           </span>
-<span id="cb11-77"><a href="#cb11-77"></a>        <span class="op">}</span></span>
-<span id="cb11-78"><a href="#cb11-78"></a>    <span class="op">}</span></span>
-<span id="cb11-79"><a href="#cb11-79"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb11"><pre class="sourceCode numberSource cs numberLines"><code class="sourceCode cs"><span id="cb11-1"><a href="#cb11-1" aria-label="1"></a><span class="kw">public</span> <span class="kw">static</span> <span class="kw">class</span> MurMurHash3</span>
+<span id="cb11-2"><a href="#cb11-2" aria-label="2"></a><span class="op">{</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-label="3"></a>    <span class="dt">const</span> <span class="dt">uint</span> seed <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-label="4"></a> </span>
+<span id="cb11-5"><a href="#cb11-5" aria-label="5"></a>    <span class="kw">public</span> <span class="kw">static</span> <span class="dt">int</span> <span class="fu">Hash</span><span class="op">(</span><span class="dt">byte</span><span class="op">[]</span> bytes<span class="op">)</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-label="6"></a>    <span class="op">{</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-label="7"></a>        <span class="kw">unchecked</span></span>
+<span id="cb11-8"><a href="#cb11-8" aria-label="8"></a>        <span class="op">{</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-label="9"></a>            <span class="dt">const</span> <span class="dt">uint</span> c1 <span class="op">=</span> <span class="bn">0xcc9e2d51</span><span class="op">;</span></span>
+<span id="cb11-10"><a href="#cb11-10" aria-label="10"></a>            <span class="dt">const</span> <span class="dt">uint</span> c2 <span class="op">=</span> <span class="bn">0x1b873593</span><span class="op">;</span></span>
+<span id="cb11-11"><a href="#cb11-11" aria-label="11"></a>    </span>
+<span id="cb11-12"><a href="#cb11-12" aria-label="12"></a>            <span class="dt">uint</span> h1 <span class="op">=</span> seed<span class="op">;</span></span>
+<span id="cb11-13"><a href="#cb11-13" aria-label="13"></a>            <span class="dt">uint</span> k1 <span class="op">=</span> <span class="dv">0</span><span class="op">;</span>        </span>
+<span id="cb11-14"><a href="#cb11-14" aria-label="14"></a>    </span>
+<span id="cb11-15"><a href="#cb11-15" aria-label="15"></a>            <span class="kw">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> bytes<span class="op">.</span><span class="fu">Length</span><span class="op">;</span> i <span class="op">=</span> i <span class="op">+</span> <span class="dv">4</span><span class="op">)</span></span>
+<span id="cb11-16"><a href="#cb11-16" aria-label="16"></a>            <span class="op">{</span></span>
+<span id="cb11-17"><a href="#cb11-17" aria-label="17"></a>                <span class="dt">var</span> chunkLength <span class="op">=</span> bytes<span class="op">.</span><span class="fu">Length</span> <span class="op">-</span> i<span class="op">;</span></span>
+<span id="cb11-18"><a href="#cb11-18" aria-label="18"></a>                <span class="kw">switch</span><span class="op">(</span>chunkLength<span class="op">)</span></span>
+<span id="cb11-19"><a href="#cb11-19" aria-label="19"></a>                <span class="op">{</span></span>
+<span id="cb11-20"><a href="#cb11-20" aria-label="20"></a>                    <span class="kw">case</span> <span class="dv">4</span><span class="op">:</span></span>
+<span id="cb11-21"><a href="#cb11-21" aria-label="21"></a>                        k1 <span class="op">=</span> <span class="op">(</span><span class="dt">uint</span><span class="op">)(</span>bytes<span class="op">[</span>i<span class="op">]</span> <span class="op">|</span> bytes<span class="op">[</span>i <span class="op">+</span> <span class="dv">1</span><span class="op">]</span> <span class="op">&lt;&lt;</span> <span class="dv">8</span> <span class="op">|</span> bytes<span class="op">[</span>i <span class="op">+</span> <span class="dv">2</span><span class="op">]</span> <span class="op">&lt;&lt;</span> <span class="dv">16</span> <span class="op">|</span> bytes<span class="op">[</span>i <span class="op">+</span> <span class="dv">3</span><span class="op">]</span> <span class="op">&lt;&lt;</span> <span class="dv">24</span><span class="op">);</span></span>
+<span id="cb11-22"><a href="#cb11-22" aria-label="22"></a>    </span>
+<span id="cb11-23"><a href="#cb11-23" aria-label="23"></a>                        k1 <span class="op">*=</span> c1<span class="op">;</span></span>
+<span id="cb11-24"><a href="#cb11-24" aria-label="24"></a>                        k1 <span class="op">=</span> <span class="fu">rotl32</span><span class="op">(</span>k1<span class="op">,</span> <span class="dv">15</span><span class="op">);</span></span>
+<span id="cb11-25"><a href="#cb11-25" aria-label="25"></a>                        k1 <span class="op">*=</span> c2<span class="op">;</span></span>
+<span id="cb11-26"><a href="#cb11-26" aria-label="26"></a>    </span>
+<span id="cb11-27"><a href="#cb11-27" aria-label="27"></a>                        h1 <span class="op">^=</span> k1<span class="op">;</span></span>
+<span id="cb11-28"><a href="#cb11-28" aria-label="28"></a>                        h1 <span class="op">=</span> <span class="fu">rotl32</span><span class="op">(</span>h1<span class="op">,</span> <span class="dv">13</span><span class="op">);</span></span>
+<span id="cb11-29"><a href="#cb11-29" aria-label="29"></a>                        h1 <span class="op">=</span> h1 <span class="op">*</span> <span class="dv">5</span> <span class="op">+</span> <span class="bn">0xe6546b64</span><span class="op">;</span></span>
+<span id="cb11-30"><a href="#cb11-30" aria-label="30"></a>                        <span class="kw">break</span><span class="op">;</span></span>
+<span id="cb11-31"><a href="#cb11-31" aria-label="31"></a>                    <span class="kw">case</span> <span class="dv">3</span><span class="op">:</span></span>
+<span id="cb11-32"><a href="#cb11-32" aria-label="32"></a>                        k1 <span class="op">=</span> <span class="op">(</span><span class="dt">uint</span><span class="op">)(</span>bytes<span class="op">[</span>i<span class="op">]</span> <span class="op">|</span> bytes<span class="op">[</span>i <span class="op">+</span> <span class="dv">1</span><span class="op">]</span> <span class="op">&lt;&lt;</span> <span class="dv">8</span> <span class="op">|</span> bytes<span class="op">[</span>i <span class="op">+</span> <span class="dv">2</span><span class="op">]</span> <span class="op">&lt;&lt;</span> <span class="dv">16</span><span class="op">);</span></span>
+<span id="cb11-33"><a href="#cb11-33" aria-label="33"></a>                        k1 <span class="op">*=</span> c1<span class="op">;</span></span>
+<span id="cb11-34"><a href="#cb11-34" aria-label="34"></a>                        k1 <span class="op">=</span> <span class="fu">rotl32</span><span class="op">(</span>k1<span class="op">,</span> <span class="dv">15</span><span class="op">);</span></span>
+<span id="cb11-35"><a href="#cb11-35" aria-label="35"></a>                        k1 <span class="op">*=</span> c2<span class="op">;</span></span>
+<span id="cb11-36"><a href="#cb11-36" aria-label="36"></a>                        h1 <span class="op">^=</span> k1<span class="op">;</span></span>
+<span id="cb11-37"><a href="#cb11-37" aria-label="37"></a>                        <span class="kw">break</span><span class="op">;</span></span>
+<span id="cb11-38"><a href="#cb11-38" aria-label="38"></a>                    <span class="kw">case</span> <span class="dv">2</span><span class="op">:</span></span>
+<span id="cb11-39"><a href="#cb11-39" aria-label="39"></a>                        k1 <span class="op">=</span> <span class="op">(</span><span class="dt">uint</span><span class="op">)</span> <span class="op">(</span>bytes<span class="op">[</span>i<span class="op">]</span> <span class="op">|</span> bytes<span class="op">[</span>i <span class="op">+</span> <span class="dv">1</span><span class="op">]</span> <span class="op">&lt;&lt;</span> <span class="dv">8</span><span class="op">);</span></span>
+<span id="cb11-40"><a href="#cb11-40" aria-label="40"></a>                        k1 <span class="op">*=</span> c1<span class="op">;</span></span>
+<span id="cb11-41"><a href="#cb11-41" aria-label="41"></a>                        k1 <span class="op">=</span> <span class="fu">rotl32</span><span class="op">(</span>k1<span class="op">,</span> <span class="dv">15</span><span class="op">);</span></span>
+<span id="cb11-42"><a href="#cb11-42" aria-label="42"></a>                        k1 <span class="op">*=</span> c2<span class="op">;</span></span>
+<span id="cb11-43"><a href="#cb11-43" aria-label="43"></a>                        h1 <span class="op">^=</span> k1<span class="op">;</span></span>
+<span id="cb11-44"><a href="#cb11-44" aria-label="44"></a>                        <span class="kw">break</span><span class="op">;</span></span>
+<span id="cb11-45"><a href="#cb11-45" aria-label="45"></a>                    <span class="kw">case</span> <span class="dv">1</span><span class="op">:</span></span>
+<span id="cb11-46"><a href="#cb11-46" aria-label="46"></a>                        k1 <span class="op">=</span> <span class="op">(</span><span class="dt">uint</span><span class="op">)(</span>bytes<span class="op">[</span>i<span class="op">]);</span></span>
+<span id="cb11-47"><a href="#cb11-47" aria-label="47"></a>                        k1 <span class="op">*=</span> c1<span class="op">;</span></span>
+<span id="cb11-48"><a href="#cb11-48" aria-label="48"></a>                        k1 <span class="op">=</span> <span class="fu">rotl32</span><span class="op">(</span>k1<span class="op">,</span> <span class="dv">15</span><span class="op">);</span></span>
+<span id="cb11-49"><a href="#cb11-49" aria-label="49"></a>                        k1 <span class="op">*=</span> c2<span class="op">;</span></span>
+<span id="cb11-50"><a href="#cb11-50" aria-label="50"></a>                        h1 <span class="op">^=</span> k1<span class="op">;</span></span>
+<span id="cb11-51"><a href="#cb11-51" aria-label="51"></a>                        <span class="kw">break</span><span class="op">;</span>              </span>
+<span id="cb11-52"><a href="#cb11-52" aria-label="52"></a>                <span class="op">}</span>           </span>
+<span id="cb11-53"><a href="#cb11-53" aria-label="53"></a>            <span class="op">}</span></span>
+<span id="cb11-54"><a href="#cb11-54" aria-label="54"></a>                    </span>
+<span id="cb11-55"><a href="#cb11-55" aria-label="55"></a>            h1 <span class="op">^=</span> <span class="op">(</span><span class="dt">uint</span><span class="op">)</span>bytes<span class="op">.</span><span class="fu">Length</span><span class="op">;</span></span>
+<span id="cb11-56"><a href="#cb11-56" aria-label="56"></a>            h1 <span class="op">=</span> <span class="fu">finalizer32</span><span class="op">(</span>h1<span class="op">);</span></span>
+<span id="cb11-57"><a href="#cb11-57" aria-label="57"></a>    </span>
+<span id="cb11-58"><a href="#cb11-58" aria-label="58"></a>            <span class="kw">return</span> <span class="op">(</span><span class="dt">int</span><span class="op">)</span>h1<span class="op">;</span>         </span>
+<span id="cb11-59"><a href="#cb11-59" aria-label="59"></a>        <span class="op">}</span></span>
+<span id="cb11-60"><a href="#cb11-60" aria-label="60"></a>    <span class="op">}</span></span>
+<span id="cb11-61"><a href="#cb11-61" aria-label="61"></a>    </span>
+<span id="cb11-62"><a href="#cb11-62" aria-label="62"></a>    <span class="kw">private</span> <span class="kw">static</span> <span class="dt">uint</span> <span class="fu">rotl32</span><span class="op">(</span><span class="dt">uint</span> x<span class="op">,</span> <span class="dt">byte</span> r<span class="op">)</span></span>
+<span id="cb11-63"><a href="#cb11-63" aria-label="63"></a>    <span class="op">{</span></span>
+<span id="cb11-64"><a href="#cb11-64" aria-label="64"></a>        <span class="kw">return</span> <span class="op">(</span>x <span class="op">&lt;&lt;</span> r<span class="op">)</span> <span class="op">|</span> <span class="op">(</span>x <span class="op">&gt;&gt;</span> <span class="op">(</span><span class="dv">32</span> <span class="op">-</span> r<span class="op">));</span></span>
+<span id="cb11-65"><a href="#cb11-65" aria-label="65"></a>    <span class="op">}</span></span>
+<span id="cb11-66"><a href="#cb11-66" aria-label="66"></a> </span>
+<span id="cb11-67"><a href="#cb11-67" aria-label="67"></a>    <span class="kw">private</span> <span class="kw">static</span> <span class="dt">uint</span> <span class="fu">finalizer32</span><span class="op">(</span><span class="dt">uint</span> h<span class="op">)</span></span>
+<span id="cb11-68"><a href="#cb11-68" aria-label="68"></a>    <span class="op">{</span></span>
+<span id="cb11-69"><a href="#cb11-69" aria-label="69"></a>        <span class="kw">unchecked</span></span>
+<span id="cb11-70"><a href="#cb11-70" aria-label="70"></a>        <span class="op">{</span></span>
+<span id="cb11-71"><a href="#cb11-71" aria-label="71"></a>            h <span class="op">^=</span> h <span class="op">&gt;&gt;</span> <span class="dv">16</span><span class="op">;</span></span>
+<span id="cb11-72"><a href="#cb11-72" aria-label="72"></a>            h <span class="op">*=</span> <span class="bn">0x85ebca6b</span><span class="op">;</span></span>
+<span id="cb11-73"><a href="#cb11-73" aria-label="73"></a>            h <span class="op">^=</span> h <span class="op">&gt;&gt;</span> <span class="dv">13</span><span class="op">;</span></span>
+<span id="cb11-74"><a href="#cb11-74" aria-label="74"></a>            h <span class="op">*=</span> <span class="bn">0xc2b2ae35</span><span class="op">;</span></span>
+<span id="cb11-75"><a href="#cb11-75" aria-label="75"></a>            h <span class="op">^=</span> h <span class="op">&gt;&gt;</span> <span class="dv">16</span><span class="op">;</span></span>
+<span id="cb11-76"><a href="#cb11-76" aria-label="76"></a>            <span class="kw">return</span> h<span class="op">;</span>           </span>
+<span id="cb11-77"><a href="#cb11-77" aria-label="77"></a>        <span class="op">}</span></span>
+<span id="cb11-78"><a href="#cb11-78" aria-label="78"></a>    <span class="op">}</span></span>
+<span id="cb11-79"><a href="#cb11-79" aria-label="79"></a><span class="op">}</span></span></code></pre></div>
 <h2 id="HyperLogLogCode">Имплементация алгоритма HyperLogLog на C#</h2>
-<div class="sourceCode" id="cb12"><pre class="sourceCode numberSource cs numberLines"><code class="sourceCode cs"><span id="cb12-1"><a href="#cb12-1"></a><span class="kw">public</span> <span class="kw">sealed</span> <span class="kw">class</span> HyperLogLog</span>
-<span id="cb12-2"><a href="#cb12-2"></a><span class="op">{</span></span>
-<span id="cb12-3"><a href="#cb12-3"></a>    <span class="dt">const</span> <span class="dt">double</span> TwoPowOf32 <span class="op">=</span> <span class="bn">0x100000000</span><span class="op">;</span></span>
-<span id="cb12-4"><a href="#cb12-4"></a></span>
-<span id="cb12-5"><a href="#cb12-5"></a>    <span class="kw">private</span> <span class="kw">readonly</span> <span class="dt">int</span> _kComplement<span class="op">;</span></span>
-<span id="cb12-6"><a href="#cb12-6"></a>    <span class="kw">private</span> <span class="kw">readonly</span> <span class="dt">int</span> _m<span class="op">;</span></span>
-<span id="cb12-7"><a href="#cb12-7"></a>    <span class="kw">private</span> <span class="kw">readonly</span> <span class="dt">double</span> _alphaM2<span class="op">;</span></span>
-<span id="cb12-8"><a href="#cb12-8"></a>    <span class="kw">private</span> <span class="kw">readonly</span> <span class="dt">byte</span><span class="op">[]</span> _registerM<span class="op">;</span></span>
-<span id="cb12-9"><a href="#cb12-9"></a></span>
-<span id="cb12-10"><a href="#cb12-10"></a>    <span class="kw">public</span> <span class="fu">HyperLogLog</span><span class="op">(</span><span class="dt">int</span> k<span class="op">)</span></span>
-<span id="cb12-11"><a href="#cb12-11"></a>    <span class="op">{</span></span>
-<span id="cb12-12"><a href="#cb12-12"></a>        <span class="kw">if</span> <span class="op">(</span>k <span class="op">&lt;</span> <span class="dv">4</span> <span class="op">||</span> k <span class="op">&gt;</span> <span class="dv">16</span><span class="op">)</span></span>
-<span id="cb12-13"><a href="#cb12-13"></a>        <span class="op">{</span></span>
-<span id="cb12-14"><a href="#cb12-14"></a>            <span class="kw">throw</span> <span class="kw">new</span> <span class="fu">ArgumentOutOfRangeException</span><span class="op">(</span><span class="st">&quot;k&quot;</span><span class="op">,</span> k<span class="op">,</span> <span class="st">&quot;k must be between 4 and 16 inclusive&quot;</span><span class="op">);</span></span>
-<span id="cb12-15"><a href="#cb12-15"></a>        <span class="op">}</span></span>
-<span id="cb12-16"><a href="#cb12-16"></a></span>
-<span id="cb12-17"><a href="#cb12-17"></a>        _kComplement <span class="op">=</span> <span class="dv">32</span> <span class="op">-</span> k<span class="op">;</span></span>
-<span id="cb12-18"><a href="#cb12-18"></a>        _m <span class="op">=</span> <span class="dv">1</span> <span class="op">&lt;&lt;</span> k<span class="op">;</span></span>
-<span id="cb12-19"><a href="#cb12-19"></a>        <span class="dt">var</span> alphaM <span class="op">=</span> _m <span class="op">==</span> <span class="dv">16</span></span>
-<span id="cb12-20"><a href="#cb12-20"></a>            <span class="op">?</span> <span class="fl">0.673</span></span>
-<span id="cb12-21"><a href="#cb12-21"></a>            <span class="op">:</span> _m <span class="op">==</span> <span class="dv">32</span></span>
-<span id="cb12-22"><a href="#cb12-22"></a>                <span class="op">?</span> <span class="fl">0.697</span></span>
-<span id="cb12-23"><a href="#cb12-23"></a>                <span class="op">:</span> _m <span class="op">==</span> <span class="dv">64</span></span>
-<span id="cb12-24"><a href="#cb12-24"></a>                    <span class="op">?</span> <span class="fl">0.709</span></span>
-<span id="cb12-25"><a href="#cb12-25"></a>                    <span class="op">:</span> <span class="fl">0.7213</span><span class="op">/(</span><span class="fl">1.0</span> <span class="op">+</span> <span class="fl">1.079</span><span class="op">/</span>_m<span class="op">);</span></span>
-<span id="cb12-26"><a href="#cb12-26"></a>        _alphaM2 <span class="op">=</span> alphaM <span class="op">*</span> _m <span class="op">*</span> _m<span class="op">;</span></span>
-<span id="cb12-27"><a href="#cb12-27"></a>        _registerM <span class="op">=</span> <span class="kw">new</span> <span class="dt">byte</span><span class="op">[</span>_m<span class="op">];</span></span>
-<span id="cb12-28"><a href="#cb12-28"></a>    <span class="op">}</span></span>
-<span id="cb12-29"><a href="#cb12-29"></a></span>
-<span id="cb12-30"><a href="#cb12-30"></a>    <span class="kw">public</span> <span class="dt">void</span> <span class="fu">Add</span><span class="op">(</span><span class="dt">int</span> hash<span class="op">)</span></span>
-<span id="cb12-31"><a href="#cb12-31"></a>    <span class="op">{</span></span>
-<span id="cb12-32"><a href="#cb12-32"></a>        <span class="dt">var</span> idx <span class="op">=</span> <span class="op">(</span><span class="dt">uint</span><span class="op">)</span> hash <span class="op">&gt;&gt;</span> _kComplement<span class="op">;</span></span>
-<span id="cb12-33"><a href="#cb12-33"></a>        <span class="dt">var</span> rank <span class="op">=</span> Math<span class="op">.</span><span class="fu">Min</span><span class="op">(</span>_kComplement<span class="op">,</span> <span class="fu">CountTrailingZeroBits</span><span class="op">(</span>hash<span class="op">))</span> <span class="op">+</span> <span class="dv">1</span><span class="op">;</span></span>
-<span id="cb12-34"><a href="#cb12-34"></a>        _registerM<span class="op">[</span>idx<span class="op">]</span> <span class="op">=</span> <span class="op">(</span><span class="dt">byte</span><span class="op">)</span> Math<span class="op">.</span><span class="fu">Max</span><span class="op">(</span>_registerM<span class="op">[</span>idx<span class="op">],</span> rank<span class="op">);</span></span>
-<span id="cb12-35"><a href="#cb12-35"></a>    <span class="op">}</span></span>
-<span id="cb12-36"><a href="#cb12-36"></a></span>
-<span id="cb12-37"><a href="#cb12-37"></a>    <span class="kw">public</span> <span class="dt">double</span> <span class="fu">EstimateCount</span><span class="op">()</span></span>
-<span id="cb12-38"><a href="#cb12-38"></a>    <span class="op">{</span></span>
-<span id="cb12-39"><a href="#cb12-39"></a>        <span class="dt">double</span> c <span class="op">=</span> <span class="fl">0.0</span><span class="op">;</span></span>
-<span id="cb12-40"><a href="#cb12-40"></a>        <span class="kw">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> _m<span class="op">;</span> i<span class="op">++)</span></span>
-<span id="cb12-41"><a href="#cb12-41"></a>        <span class="op">{</span></span>
-<span id="cb12-42"><a href="#cb12-42"></a>            c <span class="op">+=</span> <span class="fl">1.0</span> <span class="op">/</span> Math<span class="op">.</span><span class="fu">Pow</span><span class="op">(</span><span class="dv">2</span><span class="op">,</span> _registerM<span class="op">[</span>i<span class="op">]);</span></span>
-<span id="cb12-43"><a href="#cb12-43"></a>        <span class="op">}</span></span>
-<span id="cb12-44"><a href="#cb12-44"></a></span>
-<span id="cb12-45"><a href="#cb12-45"></a>        <span class="dt">double</span> estimate <span class="op">=</span> _alphaM2 <span class="op">/</span> c<span class="op">;</span></span>
-<span id="cb12-46"><a href="#cb12-46"></a></span>
-<span id="cb12-47"><a href="#cb12-47"></a>        <span class="kw">if</span> <span class="op">(</span>estimate <span class="op">&lt;=</span> <span class="op">(</span><span class="fl">2.5</span> <span class="op">*</span> _m<span class="op">))</span></span>
-<span id="cb12-48"><a href="#cb12-48"></a>        <span class="op">{</span></span>
-<span id="cb12-49"><a href="#cb12-49"></a>            <span class="dt">int</span> v <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb12-50"><a href="#cb12-50"></a>            <span class="kw">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> _m<span class="op">;</span> i<span class="op">++)</span></span>
-<span id="cb12-51"><a href="#cb12-51"></a>            <span class="op">{</span></span>
-<span id="cb12-52"><a href="#cb12-52"></a>                <span class="kw">if</span> <span class="op">(</span>_registerM<span class="op">[</span>i<span class="op">]</span> <span class="op">==</span> <span class="dv">0</span><span class="op">)</span> <span class="op">{</span> v<span class="op">++;</span> <span class="op">}</span></span>
-<span id="cb12-53"><a href="#cb12-53"></a>            <span class="op">}</span></span>
-<span id="cb12-54"><a href="#cb12-54"></a></span>
-<span id="cb12-55"><a href="#cb12-55"></a>            <span class="kw">if</span> <span class="op">(</span>v <span class="op">&gt;</span> <span class="dv">0</span><span class="op">)</span></span>
-<span id="cb12-56"><a href="#cb12-56"></a>            <span class="op">{</span></span>
-<span id="cb12-57"><a href="#cb12-57"></a>                estimate <span class="op">=</span> _m <span class="op">*</span> Math<span class="op">.</span><span class="fu">Log</span><span class="op">((</span><span class="dt">double</span><span class="op">)</span>_m <span class="op">/</span> v<span class="op">);</span></span>
-<span id="cb12-58"><a href="#cb12-58"></a>            <span class="op">}</span></span>
-<span id="cb12-59"><a href="#cb12-59"></a>        <span class="op">}</span></span>
-<span id="cb12-60"><a href="#cb12-60"></a>        <span class="kw">else</span> <span class="kw">if</span> <span class="op">(</span>estimate <span class="op">&gt;</span> <span class="op">(</span>TwoPowOf32 <span class="op">/</span> <span class="fl">30.0</span><span class="op">))</span></span>
-<span id="cb12-61"><a href="#cb12-61"></a>        <span class="op">{</span></span>
-<span id="cb12-62"><a href="#cb12-62"></a>            estimate <span class="op">=</span> <span class="op">-</span>TwoPowOf32 <span class="op">*</span> Math<span class="op">.</span><span class="fu">Log</span><span class="op">(</span><span class="fl">1.0</span> <span class="op">-</span> <span class="op">(</span>estimate <span class="op">/</span> TwoPowOf32<span class="op">));</span></span>
-<span id="cb12-63"><a href="#cb12-63"></a>        <span class="op">}</span></span>
-<span id="cb12-64"><a href="#cb12-64"></a></span>
-<span id="cb12-65"><a href="#cb12-65"></a>        <span class="kw">return</span> estimate<span class="op">;</span></span>
-<span id="cb12-66"><a href="#cb12-66"></a>    <span class="op">}</span></span>
-<span id="cb12-67"><a href="#cb12-67"></a></span>
-<span id="cb12-68"><a href="#cb12-68"></a>    <span class="kw">public</span> <span class="dt">void</span> <span class="fu">UnionWith</span><span class="op">(</span>HyperLogLog other<span class="op">)</span></span>
-<span id="cb12-69"><a href="#cb12-69"></a>    <span class="op">{</span></span>
-<span id="cb12-70"><a href="#cb12-70"></a>        <span class="kw">if</span> <span class="op">(</span>other <span class="op">==</span> <span class="kw">null</span><span class="op">)</span></span>
-<span id="cb12-71"><a href="#cb12-71"></a>        <span class="op">{</span></span>
-<span id="cb12-72"><a href="#cb12-72"></a>            <span class="kw">throw</span> <span class="kw">new</span> <span class="fu">ArgumentNullException</span><span class="op">(</span><span class="st">&quot;other&quot;</span><span class="op">);</span></span>
-<span id="cb12-73"><a href="#cb12-73"></a>        <span class="op">}</span></span>
-<span id="cb12-74"><a href="#cb12-74"></a></span>
-<span id="cb12-75"><a href="#cb12-75"></a>        <span class="kw">if</span> <span class="op">(</span>other<span class="op">.</span><span class="fu">_m</span> <span class="op">!=</span> _m<span class="op">)</span></span>
-<span id="cb12-76"><a href="#cb12-76"></a>        <span class="op">{</span></span>
-<span id="cb12-77"><a href="#cb12-77"></a>            <span class="kw">throw</span> <span class="kw">new</span> <span class="fu">InvalidOperationException</span><span class="op">(</span><span class="st">&quot;The number of counters must be the same.&quot;</span><span class="op">);</span></span>
-<span id="cb12-78"><a href="#cb12-78"></a>        <span class="op">}</span></span>
-<span id="cb12-79"><a href="#cb12-79"></a></span>
-<span id="cb12-80"><a href="#cb12-80"></a>        <span class="kw">if</span> <span class="op">(</span>other <span class="op">==</span> <span class="kw">this</span><span class="op">)</span></span>
-<span id="cb12-81"><a href="#cb12-81"></a>        <span class="op">{</span></span>
-<span id="cb12-82"><a href="#cb12-82"></a>            <span class="kw">return</span><span class="op">;</span></span>
-<span id="cb12-83"><a href="#cb12-83"></a>        <span class="op">}</span></span>
-<span id="cb12-84"><a href="#cb12-84"></a></span>
-<span id="cb12-85"><a href="#cb12-85"></a>        <span class="kw">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> _m<span class="op">;</span> i<span class="op">++)</span></span>
-<span id="cb12-86"><a href="#cb12-86"></a>        <span class="op">{</span></span>
-<span id="cb12-87"><a href="#cb12-87"></a>            _registerM<span class="op">[</span>i<span class="op">]</span> <span class="op">=</span> Math<span class="op">.</span><span class="fu">Max</span><span class="op">(</span>_registerM<span class="op">[</span>i<span class="op">],</span> other<span class="op">.</span><span class="fu">_registerM</span><span class="op">[</span>i<span class="op">]);</span></span>
-<span id="cb12-88"><a href="#cb12-88"></a>        <span class="op">}</span></span>
-<span id="cb12-89"><a href="#cb12-89"></a>    <span class="op">}</span></span>
-<span id="cb12-90"><a href="#cb12-90"></a></span>
-<span id="cb12-91"><a href="#cb12-91"></a>    <span class="kw">private</span> <span class="kw">static</span> <span class="dt">int</span> <span class="fu">CountTrailingZeroBits</span><span class="op">(</span><span class="dt">int</span> v<span class="op">)</span></span>
-<span id="cb12-92"><a href="#cb12-92"></a>    <span class="op">{</span></span>
-<span id="cb12-93"><a href="#cb12-93"></a>        <span class="kw">if</span> <span class="op">((</span>v <span class="op">&amp;</span> <span class="bn">0x1</span><span class="op">)</span> <span class="op">==</span> <span class="dv">1</span><span class="op">)</span> <span class="op">{</span> <span class="kw">return</span> <span class="dv">0</span><span class="op">;</span> <span class="op">}</span></span>
-<span id="cb12-94"><a href="#cb12-94"></a>        </span>
-<span id="cb12-95"><a href="#cb12-95"></a>        <span class="dt">int</span> c <span class="op">=</span> <span class="dv">1</span><span class="op">;</span></span>
-<span id="cb12-96"><a href="#cb12-96"></a>        <span class="kw">if</span> <span class="op">((</span>v <span class="op">&amp;</span> <span class="bn">0xffff</span><span class="op">)</span> <span class="op">==</span> <span class="dv">0</span><span class="op">)</span> <span class="op">{</span> v <span class="op">&gt;&gt;=</span> <span class="dv">16</span><span class="op">;</span> c <span class="op">+=</span> <span class="dv">16</span><span class="op">;</span> <span class="op">}</span></span>
-<span id="cb12-97"><a href="#cb12-97"></a>        <span class="kw">if</span> <span class="op">((</span>v <span class="op">&amp;</span> <span class="bn">0xff</span><span class="op">)</span> <span class="op">==</span> <span class="dv">0</span><span class="op">)</span> <span class="op">{</span> v <span class="op">&gt;&gt;=</span> <span class="dv">8</span><span class="op">;</span> c <span class="op">+=</span> <span class="dv">8</span><span class="op">;</span> <span class="op">}</span></span>
-<span id="cb12-98"><a href="#cb12-98"></a>        <span class="kw">if</span> <span class="op">((</span>v <span class="op">&amp;</span> <span class="bn">0xf</span><span class="op">)</span> <span class="op">==</span> <span class="dv">0</span><span class="op">)</span> <span class="op">{</span> v <span class="op">&gt;&gt;=</span> <span class="dv">4</span><span class="op">;</span> c <span class="op">+=</span> <span class="dv">4</span><span class="op">;</span> <span class="op">}</span></span>
-<span id="cb12-99"><a href="#cb12-99"></a>        <span class="kw">if</span> <span class="op">((</span>v <span class="op">&amp;</span> <span class="bn">0x3</span><span class="op">)</span> <span class="op">==</span> <span class="dv">0</span><span class="op">)</span> <span class="op">{</span> v <span class="op">&gt;&gt;=</span> <span class="dv">2</span><span class="op">;</span> c <span class="op">+=</span> <span class="dv">2</span><span class="op">;</span> <span class="op">}</span></span>
-<span id="cb12-100"><a href="#cb12-100"></a>        c <span class="op">-=</span> v <span class="op">&amp;</span> <span class="bn">0x1</span><span class="op">;</span></span>
-<span id="cb12-101"><a href="#cb12-101"></a>        <span class="kw">return</span> c<span class="op">;</span></span>
-<span id="cb12-102"><a href="#cb12-102"></a>    <span class="op">}</span></span>
-<span id="cb12-103"><a href="#cb12-103"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb12"><pre class="sourceCode numberSource cs numberLines"><code class="sourceCode cs"><span id="cb12-1"><a href="#cb12-1" aria-label="1"></a><span class="kw">public</span> <span class="kw">sealed</span> <span class="kw">class</span> HyperLogLog</span>
+<span id="cb12-2"><a href="#cb12-2" aria-label="2"></a><span class="op">{</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-label="3"></a>    <span class="dt">const</span> <span class="dt">double</span> TwoPowOf32 <span class="op">=</span> <span class="bn">0x100000000</span><span class="op">;</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-label="4"></a></span>
+<span id="cb12-5"><a href="#cb12-5" aria-label="5"></a>    <span class="kw">private</span> <span class="kw">readonly</span> <span class="dt">int</span> _kComplement<span class="op">;</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-label="6"></a>    <span class="kw">private</span> <span class="kw">readonly</span> <span class="dt">int</span> _m<span class="op">;</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-label="7"></a>    <span class="kw">private</span> <span class="kw">readonly</span> <span class="dt">double</span> _alphaM2<span class="op">;</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-label="8"></a>    <span class="kw">private</span> <span class="kw">readonly</span> <span class="dt">byte</span><span class="op">[]</span> _registerM<span class="op">;</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-label="9"></a></span>
+<span id="cb12-10"><a href="#cb12-10" aria-label="10"></a>    <span class="kw">public</span> <span class="fu">HyperLogLog</span><span class="op">(</span><span class="dt">int</span> k<span class="op">)</span></span>
+<span id="cb12-11"><a href="#cb12-11" aria-label="11"></a>    <span class="op">{</span></span>
+<span id="cb12-12"><a href="#cb12-12" aria-label="12"></a>        <span class="kw">if</span> <span class="op">(</span>k <span class="op">&lt;</span> <span class="dv">4</span> <span class="op">||</span> k <span class="op">&gt;</span> <span class="dv">16</span><span class="op">)</span></span>
+<span id="cb12-13"><a href="#cb12-13" aria-label="13"></a>        <span class="op">{</span></span>
+<span id="cb12-14"><a href="#cb12-14" aria-label="14"></a>            <span class="kw">throw</span> <span class="kw">new</span> <span class="fu">ArgumentOutOfRangeException</span><span class="op">(</span><span class="st">&quot;k&quot;</span><span class="op">,</span> k<span class="op">,</span> <span class="st">&quot;k must be between 4 and 16 inclusive&quot;</span><span class="op">);</span></span>
+<span id="cb12-15"><a href="#cb12-15" aria-label="15"></a>        <span class="op">}</span></span>
+<span id="cb12-16"><a href="#cb12-16" aria-label="16"></a></span>
+<span id="cb12-17"><a href="#cb12-17" aria-label="17"></a>        _kComplement <span class="op">=</span> <span class="dv">32</span> <span class="op">-</span> k<span class="op">;</span></span>
+<span id="cb12-18"><a href="#cb12-18" aria-label="18"></a>        _m <span class="op">=</span> <span class="dv">1</span> <span class="op">&lt;&lt;</span> k<span class="op">;</span></span>
+<span id="cb12-19"><a href="#cb12-19" aria-label="19"></a>        <span class="dt">var</span> alphaM <span class="op">=</span> _m <span class="op">==</span> <span class="dv">16</span></span>
+<span id="cb12-20"><a href="#cb12-20" aria-label="20"></a>            <span class="op">?</span> <span class="fl">0.673</span></span>
+<span id="cb12-21"><a href="#cb12-21" aria-label="21"></a>            <span class="op">:</span> _m <span class="op">==</span> <span class="dv">32</span></span>
+<span id="cb12-22"><a href="#cb12-22" aria-label="22"></a>                <span class="op">?</span> <span class="fl">0.697</span></span>
+<span id="cb12-23"><a href="#cb12-23" aria-label="23"></a>                <span class="op">:</span> _m <span class="op">==</span> <span class="dv">64</span></span>
+<span id="cb12-24"><a href="#cb12-24" aria-label="24"></a>                    <span class="op">?</span> <span class="fl">0.709</span></span>
+<span id="cb12-25"><a href="#cb12-25" aria-label="25"></a>                    <span class="op">:</span> <span class="fl">0.7213</span><span class="op">/(</span><span class="fl">1.0</span> <span class="op">+</span> <span class="fl">1.079</span><span class="op">/</span>_m<span class="op">);</span></span>
+<span id="cb12-26"><a href="#cb12-26" aria-label="26"></a>        _alphaM2 <span class="op">=</span> alphaM <span class="op">*</span> _m <span class="op">*</span> _m<span class="op">;</span></span>
+<span id="cb12-27"><a href="#cb12-27" aria-label="27"></a>        _registerM <span class="op">=</span> <span class="kw">new</span> <span class="dt">byte</span><span class="op">[</span>_m<span class="op">];</span></span>
+<span id="cb12-28"><a href="#cb12-28" aria-label="28"></a>    <span class="op">}</span></span>
+<span id="cb12-29"><a href="#cb12-29" aria-label="29"></a></span>
+<span id="cb12-30"><a href="#cb12-30" aria-label="30"></a>    <span class="kw">public</span> <span class="dt">void</span> <span class="fu">Add</span><span class="op">(</span><span class="dt">int</span> hash<span class="op">)</span></span>
+<span id="cb12-31"><a href="#cb12-31" aria-label="31"></a>    <span class="op">{</span></span>
+<span id="cb12-32"><a href="#cb12-32" aria-label="32"></a>        <span class="dt">var</span> idx <span class="op">=</span> <span class="op">(</span><span class="dt">uint</span><span class="op">)</span> hash <span class="op">&gt;&gt;</span> _kComplement<span class="op">;</span></span>
+<span id="cb12-33"><a href="#cb12-33" aria-label="33"></a>        <span class="dt">var</span> rank <span class="op">=</span> Math<span class="op">.</span><span class="fu">Min</span><span class="op">(</span>_kComplement<span class="op">,</span> <span class="fu">CountTrailingZeroBits</span><span class="op">(</span>hash<span class="op">))</span> <span class="op">+</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb12-34"><a href="#cb12-34" aria-label="34"></a>        _registerM<span class="op">[</span>idx<span class="op">]</span> <span class="op">=</span> <span class="op">(</span><span class="dt">byte</span><span class="op">)</span> Math<span class="op">.</span><span class="fu">Max</span><span class="op">(</span>_registerM<span class="op">[</span>idx<span class="op">],</span> rank<span class="op">);</span></span>
+<span id="cb12-35"><a href="#cb12-35" aria-label="35"></a>    <span class="op">}</span></span>
+<span id="cb12-36"><a href="#cb12-36" aria-label="36"></a></span>
+<span id="cb12-37"><a href="#cb12-37" aria-label="37"></a>    <span class="kw">public</span> <span class="dt">double</span> <span class="fu">EstimateCount</span><span class="op">()</span></span>
+<span id="cb12-38"><a href="#cb12-38" aria-label="38"></a>    <span class="op">{</span></span>
+<span id="cb12-39"><a href="#cb12-39" aria-label="39"></a>        <span class="dt">double</span> c <span class="op">=</span> <span class="fl">0.0</span><span class="op">;</span></span>
+<span id="cb12-40"><a href="#cb12-40" aria-label="40"></a>        <span class="kw">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> _m<span class="op">;</span> i<span class="op">++)</span></span>
+<span id="cb12-41"><a href="#cb12-41" aria-label="41"></a>        <span class="op">{</span></span>
+<span id="cb12-42"><a href="#cb12-42" aria-label="42"></a>            c <span class="op">+=</span> <span class="fl">1.0</span> <span class="op">/</span> Math<span class="op">.</span><span class="fu">Pow</span><span class="op">(</span><span class="dv">2</span><span class="op">,</span> _registerM<span class="op">[</span>i<span class="op">]);</span></span>
+<span id="cb12-43"><a href="#cb12-43" aria-label="43"></a>        <span class="op">}</span></span>
+<span id="cb12-44"><a href="#cb12-44" aria-label="44"></a></span>
+<span id="cb12-45"><a href="#cb12-45" aria-label="45"></a>        <span class="dt">double</span> estimate <span class="op">=</span> _alphaM2 <span class="op">/</span> c<span class="op">;</span></span>
+<span id="cb12-46"><a href="#cb12-46" aria-label="46"></a></span>
+<span id="cb12-47"><a href="#cb12-47" aria-label="47"></a>        <span class="kw">if</span> <span class="op">(</span>estimate <span class="op">&lt;=</span> <span class="op">(</span><span class="fl">2.5</span> <span class="op">*</span> _m<span class="op">))</span></span>
+<span id="cb12-48"><a href="#cb12-48" aria-label="48"></a>        <span class="op">{</span></span>
+<span id="cb12-49"><a href="#cb12-49" aria-label="49"></a>            <span class="dt">int</span> v <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb12-50"><a href="#cb12-50" aria-label="50"></a>            <span class="kw">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> _m<span class="op">;</span> i<span class="op">++)</span></span>
+<span id="cb12-51"><a href="#cb12-51" aria-label="51"></a>            <span class="op">{</span></span>
+<span id="cb12-52"><a href="#cb12-52" aria-label="52"></a>                <span class="kw">if</span> <span class="op">(</span>_registerM<span class="op">[</span>i<span class="op">]</span> <span class="op">==</span> <span class="dv">0</span><span class="op">)</span> <span class="op">{</span> v<span class="op">++;</span> <span class="op">}</span></span>
+<span id="cb12-53"><a href="#cb12-53" aria-label="53"></a>            <span class="op">}</span></span>
+<span id="cb12-54"><a href="#cb12-54" aria-label="54"></a></span>
+<span id="cb12-55"><a href="#cb12-55" aria-label="55"></a>            <span class="kw">if</span> <span class="op">(</span>v <span class="op">&gt;</span> <span class="dv">0</span><span class="op">)</span></span>
+<span id="cb12-56"><a href="#cb12-56" aria-label="56"></a>            <span class="op">{</span></span>
+<span id="cb12-57"><a href="#cb12-57" aria-label="57"></a>                estimate <span class="op">=</span> _m <span class="op">*</span> Math<span class="op">.</span><span class="fu">Log</span><span class="op">((</span><span class="dt">double</span><span class="op">)</span>_m <span class="op">/</span> v<span class="op">);</span></span>
+<span id="cb12-58"><a href="#cb12-58" aria-label="58"></a>            <span class="op">}</span></span>
+<span id="cb12-59"><a href="#cb12-59" aria-label="59"></a>        <span class="op">}</span></span>
+<span id="cb12-60"><a href="#cb12-60" aria-label="60"></a>        <span class="kw">else</span> <span class="kw">if</span> <span class="op">(</span>estimate <span class="op">&gt;</span> <span class="op">(</span>TwoPowOf32 <span class="op">/</span> <span class="fl">30.0</span><span class="op">))</span></span>
+<span id="cb12-61"><a href="#cb12-61" aria-label="61"></a>        <span class="op">{</span></span>
+<span id="cb12-62"><a href="#cb12-62" aria-label="62"></a>            estimate <span class="op">=</span> <span class="op">-</span>TwoPowOf32 <span class="op">*</span> Math<span class="op">.</span><span class="fu">Log</span><span class="op">(</span><span class="fl">1.0</span> <span class="op">-</span> <span class="op">(</span>estimate <span class="op">/</span> TwoPowOf32<span class="op">));</span></span>
+<span id="cb12-63"><a href="#cb12-63" aria-label="63"></a>        <span class="op">}</span></span>
+<span id="cb12-64"><a href="#cb12-64" aria-label="64"></a></span>
+<span id="cb12-65"><a href="#cb12-65" aria-label="65"></a>        <span class="kw">return</span> estimate<span class="op">;</span></span>
+<span id="cb12-66"><a href="#cb12-66" aria-label="66"></a>    <span class="op">}</span></span>
+<span id="cb12-67"><a href="#cb12-67" aria-label="67"></a></span>
+<span id="cb12-68"><a href="#cb12-68" aria-label="68"></a>    <span class="kw">public</span> <span class="dt">void</span> <span class="fu">UnionWith</span><span class="op">(</span>HyperLogLog other<span class="op">)</span></span>
+<span id="cb12-69"><a href="#cb12-69" aria-label="69"></a>    <span class="op">{</span></span>
+<span id="cb12-70"><a href="#cb12-70" aria-label="70"></a>        <span class="kw">if</span> <span class="op">(</span>other <span class="op">==</span> <span class="kw">null</span><span class="op">)</span></span>
+<span id="cb12-71"><a href="#cb12-71" aria-label="71"></a>        <span class="op">{</span></span>
+<span id="cb12-72"><a href="#cb12-72" aria-label="72"></a>            <span class="kw">throw</span> <span class="kw">new</span> <span class="fu">ArgumentNullException</span><span class="op">(</span><span class="st">&quot;other&quot;</span><span class="op">);</span></span>
+<span id="cb12-73"><a href="#cb12-73" aria-label="73"></a>        <span class="op">}</span></span>
+<span id="cb12-74"><a href="#cb12-74" aria-label="74"></a></span>
+<span id="cb12-75"><a href="#cb12-75" aria-label="75"></a>        <span class="kw">if</span> <span class="op">(</span>other<span class="op">.</span><span class="fu">_m</span> <span class="op">!=</span> _m<span class="op">)</span></span>
+<span id="cb12-76"><a href="#cb12-76" aria-label="76"></a>        <span class="op">{</span></span>
+<span id="cb12-77"><a href="#cb12-77" aria-label="77"></a>            <span class="kw">throw</span> <span class="kw">new</span> <span class="fu">InvalidOperationException</span><span class="op">(</span><span class="st">&quot;The number of counters must be the same.&quot;</span><span class="op">);</span></span>
+<span id="cb12-78"><a href="#cb12-78" aria-label="78"></a>        <span class="op">}</span></span>
+<span id="cb12-79"><a href="#cb12-79" aria-label="79"></a></span>
+<span id="cb12-80"><a href="#cb12-80" aria-label="80"></a>        <span class="kw">if</span> <span class="op">(</span>other <span class="op">==</span> <span class="kw">this</span><span class="op">)</span></span>
+<span id="cb12-81"><a href="#cb12-81" aria-label="81"></a>        <span class="op">{</span></span>
+<span id="cb12-82"><a href="#cb12-82" aria-label="82"></a>            <span class="kw">return</span><span class="op">;</span></span>
+<span id="cb12-83"><a href="#cb12-83" aria-label="83"></a>        <span class="op">}</span></span>
+<span id="cb12-84"><a href="#cb12-84" aria-label="84"></a></span>
+<span id="cb12-85"><a href="#cb12-85" aria-label="85"></a>        <span class="kw">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> _m<span class="op">;</span> i<span class="op">++)</span></span>
+<span id="cb12-86"><a href="#cb12-86" aria-label="86"></a>        <span class="op">{</span></span>
+<span id="cb12-87"><a href="#cb12-87" aria-label="87"></a>            _registerM<span class="op">[</span>i<span class="op">]</span> <span class="op">=</span> Math<span class="op">.</span><span class="fu">Max</span><span class="op">(</span>_registerM<span class="op">[</span>i<span class="op">],</span> other<span class="op">.</span><span class="fu">_registerM</span><span class="op">[</span>i<span class="op">]);</span></span>
+<span id="cb12-88"><a href="#cb12-88" aria-label="88"></a>        <span class="op">}</span></span>
+<span id="cb12-89"><a href="#cb12-89" aria-label="89"></a>    <span class="op">}</span></span>
+<span id="cb12-90"><a href="#cb12-90" aria-label="90"></a></span>
+<span id="cb12-91"><a href="#cb12-91" aria-label="91"></a>    <span class="kw">private</span> <span class="kw">static</span> <span class="dt">int</span> <span class="fu">CountTrailingZeroBits</span><span class="op">(</span><span class="dt">int</span> v<span class="op">)</span></span>
+<span id="cb12-92"><a href="#cb12-92" aria-label="92"></a>    <span class="op">{</span></span>
+<span id="cb12-93"><a href="#cb12-93" aria-label="93"></a>        <span class="kw">if</span> <span class="op">((</span>v <span class="op">&amp;</span> <span class="bn">0x1</span><span class="op">)</span> <span class="op">==</span> <span class="dv">1</span><span class="op">)</span> <span class="op">{</span> <span class="kw">return</span> <span class="dv">0</span><span class="op">;</span> <span class="op">}</span></span>
+<span id="cb12-94"><a href="#cb12-94" aria-label="94"></a>        </span>
+<span id="cb12-95"><a href="#cb12-95" aria-label="95"></a>        <span class="dt">int</span> c <span class="op">=</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb12-96"><a href="#cb12-96" aria-label="96"></a>        <span class="kw">if</span> <span class="op">((</span>v <span class="op">&amp;</span> <span class="bn">0xffff</span><span class="op">)</span> <span class="op">==</span> <span class="dv">0</span><span class="op">)</span> <span class="op">{</span> v <span class="op">&gt;&gt;=</span> <span class="dv">16</span><span class="op">;</span> c <span class="op">+=</span> <span class="dv">16</span><span class="op">;</span> <span class="op">}</span></span>
+<span id="cb12-97"><a href="#cb12-97" aria-label="97"></a>        <span class="kw">if</span> <span class="op">((</span>v <span class="op">&amp;</span> <span class="bn">0xff</span><span class="op">)</span> <span class="op">==</span> <span class="dv">0</span><span class="op">)</span> <span class="op">{</span> v <span class="op">&gt;&gt;=</span> <span class="dv">8</span><span class="op">;</span> c <span class="op">+=</span> <span class="dv">8</span><span class="op">;</span> <span class="op">}</span></span>
+<span id="cb12-98"><a href="#cb12-98" aria-label="98"></a>        <span class="kw">if</span> <span class="op">((</span>v <span class="op">&amp;</span> <span class="bn">0xf</span><span class="op">)</span> <span class="op">==</span> <span class="dv">0</span><span class="op">)</span> <span class="op">{</span> v <span class="op">&gt;&gt;=</span> <span class="dv">4</span><span class="op">;</span> c <span class="op">+=</span> <span class="dv">4</span><span class="op">;</span> <span class="op">}</span></span>
+<span id="cb12-99"><a href="#cb12-99" aria-label="99"></a>        <span class="kw">if</span> <span class="op">((</span>v <span class="op">&amp;</span> <span class="bn">0x3</span><span class="op">)</span> <span class="op">==</span> <span class="dv">0</span><span class="op">)</span> <span class="op">{</span> v <span class="op">&gt;&gt;=</span> <span class="dv">2</span><span class="op">;</span> c <span class="op">+=</span> <span class="dv">2</span><span class="op">;</span> <span class="op">}</span></span>
+<span id="cb12-100"><a href="#cb12-100" aria-label="100"></a>        c <span class="op">-=</span> v <span class="op">&amp;</span> <span class="bn">0x1</span><span class="op">;</span></span>
+<span id="cb12-101"><a href="#cb12-101" aria-label="101"></a>        <span class="kw">return</span> c<span class="op">;</span></span>
+<span id="cb12-102"><a href="#cb12-102" aria-label="102"></a>    <span class="op">}</span></span>
+<span id="cb12-103"><a href="#cb12-103" aria-label="103"></a><span class="op">}</span></span></code></pre></div>
 </section>
 </article>
+
 <section>
     <div id="disqus_thread"></div>
     <script type="text/javascript">
@@ -957,12 +982,10 @@
     <a href="http://disqus.com" class="dsq-brlink">comments powered by <span class="logo-disqus">Disqus</span></a>		
 </section>
 
-		</div>
+	</main>
 
-		<div id="footer">
-			Site proudly generated by
-			<a href="http://jaspervdj.be/hakyll">Hakyll</a>
-		</div>
-	</div>
-	</body>
+	<footer class="site-footer">
+		Сайт собран с помощью <a href="https://jaspervdj.be/hakyll/">Hakyll</a>
+	</footer>
+</body>
 </html>
