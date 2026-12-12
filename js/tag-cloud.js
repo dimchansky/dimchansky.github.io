@@ -30,13 +30,16 @@ function build() {
   var font = getComputedStyle(list).fontFamily;
   var words = Array.prototype.map.call(list.querySelectorAll("a"), function (a) {
     var w = parseFloat(a.style.getPropertyValue("--w")) || 0;
+    // One- and two-letter tags ("c") get lost at the smallest size: give them
+    // the size of a mid-weight word and keep them upright.
+    var tiny = a.textContent.length <= 2;
     return {
       link: a,
       text: a.textContent,
-      size: Math.round(17 + 55 * w),
+      size: Math.round(17 + 55 * w) + (tiny ? 16 : 0),
       weight: Math.round((400 + 300 * w) / 100) * 100,
       // About a third of the smaller words stand upright.
-      rotate: w < 0.6 && hash(a.textContent) % 3 === 0 ? -90 : 0
+      rotate: !tiny && w < 0.6 && hash(a.textContent) % 3 === 0 ? -90 : 0
     };
   }).sort(function (a, b) { return b.size - a.size; });
 
