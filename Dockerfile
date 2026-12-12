@@ -11,21 +11,18 @@ WORKDIR /app
 COPY blog.cabal ./
 COPY cabal.project.freeze ./
 
-# Use cache mounts for Cabal, GHC, and dist-newstyle
-RUN --mount=type=cache,target=/root/.cabal \
-    --mount=type=cache,target=/root/.ghc \
-    --mount=type=cache,target=/app/dist-newstyle \
-    cabal update && \
+# Build the dependencies into the image layer itself, not a cache mount: CI
+# restores layers from its cache but starts with empty cache mounts, so a
+# site.hs-only change would find neither the package index nor the built
+# dependencies.
+RUN cabal update && \
     cabal build --only-dependencies
 
 # Now copy the rest of the source code
 COPY site.hs ./
 
-# Build and install the executable to /usr/local/bin with additional cache mounts
-RUN --mount=type=cache,target=/root/.cabal \
-    --mount=type=cache,target=/root/.ghc \
-    --mount=type=cache,target=/app/dist-newstyle \
-    cabal install --overwrite-policy=always --install-method=copy --installdir=/usr/local/bin/
+# Build and install the executable to /usr/local/bin
+RUN cabal install --overwrite-policy=always --install-method=copy --installdir=/usr/local/bin/
 
 # Stage 2: Final Image
 # Same Debian release as the builder, so the binary finds a matching glibc.
