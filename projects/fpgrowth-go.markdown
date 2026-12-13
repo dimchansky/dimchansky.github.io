@@ -3,6 +3,7 @@ title: fpgrowth-go
 description: "FP-Growth на чистом Go: частые наборы и ассоциативные правила без вызова C-бинарника."
 group: Библиотеки на Go
 year: 2026
+date: 2026-10-16
 tags: go, алгоритмы
 repo: https://github.com/dimchansky/fpgrowth-go
 ---

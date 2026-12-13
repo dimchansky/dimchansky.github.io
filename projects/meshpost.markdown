@@ -3,6 +3,7 @@ title: meshpost
 description: "Библиотека на TypeScript для комнат, в которых браузеры общаются напрямую, без сервера."
 group: Разное
 year: 2026
+date: 2026-12-02
 tags: typescript, webrtc
 repo: https://github.com/dimchansky/meshpost
 demo: https://dimchansky.github.io/meshpost/

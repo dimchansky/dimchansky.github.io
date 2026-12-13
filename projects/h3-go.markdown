@@ -3,6 +3,7 @@ title: h3-go
 description: "Гексагональная геосистема H3 от Uber на чистом Go, без cgo."
 group: Библиотеки на Go
 year: 2019
+date: 2019-11-05
 tags: go, геоданные
 repo: https://github.com/dimchansky/h3-go
 ---

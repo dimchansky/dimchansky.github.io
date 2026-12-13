@@ -462,14 +462,22 @@ groupByYear items = do
     let years = nub (map fst dated)
     return [ Item (fromFilePath ("years/" ++ y)) (y, [i | (y', i) <- dated, y' == y]) | y <- years ]
 
--- Projects by year, newest first, then by title.
+-- Projects newest first: by "date" (when the project started, YYYY-MM-DD),
+-- else by "year", then by title.
 newestProjects :: [Item String] -> Compiler [Item String]
 newestProjects items = do
     keyed <- forM items $ \i -> do
-        y <- fromMaybe "" <$> getMetadataField (itemIdentifier i) "year"
+        k <- projectDateKey (itemIdentifier i)
         t <- fromMaybe "" <$> getMetadataField (itemIdentifier i) "title"
-        return ((Down y, map toLower t), i)
+        return ((Down k, map toLower t), i)
     return (map snd (sortOn fst keyed))
+
+-- "date" if set, else "year": both sort as text, a full date after its year.
+projectDateKey :: Identifier -> Compiler String
+projectDateKey ident = do
+    d <- getMetadataField ident "date"
+    y <- getMetadataField ident "year"
+    return (fromMaybe "" (d <|> y))
 
 -- A small copy of a local image when one is built (for thumbnails).
 thumbnail :: M.Map FilePath (Int, Int) -> String -> String
@@ -485,7 +493,7 @@ groupProjects :: [String] -> [Item String] -> Compiler [Item (String, [Item Stri
 groupProjects order items = do
     tagged <- forM items $ \i -> do
         g <- fromMaybe "Разное" <$> getMetadataField (itemIdentifier i) "group"
-        y <- fromMaybe "" <$> getMetadataField (itemIdentifier i) "year"
+        y <- projectDateKey (itemIdentifier i)
         t <- fromMaybe "" <$> getMetadataField (itemIdentifier i) "title"
         return (g, (Down y, t), i)
     let rank g = (fromMaybe (length order) (elemIndex g order), g)

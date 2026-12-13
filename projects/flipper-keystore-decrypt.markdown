@@ -3,6 +3,7 @@ title: flipper-keystore-decrypt
 description: "Приложение для Flipper Zero, которое расшифровывает файлы ключей SubGhz на самом устройстве."
 group: Flipper Zero
 year: 2026
+date: 2026-11-09
 tags: c, flipper-zero
 repo: https://github.com/dimchansky/flipper-keystore-decrypt
 ---

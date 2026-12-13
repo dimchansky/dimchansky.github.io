@@ -3,6 +3,7 @@ title: Degalų kainos
 description: "Цены на топливо на заправках Литвы: карта, сравнение сетей и городов."
 group: Дороги и навигация
 year: 2026
+date: 2026-08-03
 tags: javascript, веб-приложение, геоданные
 demo: https://dimchansky.github.io/degalukainos/
 ---

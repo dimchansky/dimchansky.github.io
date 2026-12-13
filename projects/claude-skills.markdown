@@ -3,6 +3,7 @@ title: claude-skills
 description: "Мои плагины для Claude Code. Первый — youtube-transcript: вычитанная расшифровка любого видео."
 group: Машинное обучение и ИИ
 year: 2026
+date: 2026-10-07
 tags: python, ии
 repo: https://github.com/dimchansky/claude-skills
 cover: /images/projects/claude-skills.jpg

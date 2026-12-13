@@ -2,7 +2,8 @@
 title: pi-gen-go
 description: "Бесконечный генератор цифр π на чистом Go: по одной цифре за шаг."
 group: Библиотеки на Go
-year: 2020
+year: 2018
+date: 2018-10-05
 tags: go, алгоритмы, математика
 repo: https://github.com/dimchansky/pi-gen-go
 ---

@@ -3,6 +3,7 @@ title: wwruns-go
 description: "Критерий серий Вальда — Вольфовица: случайно ли чередуются прибыльные и убыточные сделки."
 group: Библиотеки на Go
 year: 2025
+date: 2025-10-31
 tags: go, математика
 repo: https://github.com/dimchansky/wwruns-go
 ---

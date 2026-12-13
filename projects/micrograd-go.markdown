@@ -3,6 +3,7 @@ title: micrograd-go
 description: "micrograd Андрея Карпатого на Go: автоматическое дифференцирование и нейросеть, написанные для чтения."
 group: Машинное обучение и ИИ
 year: 2026
+date: 2026-11-12
 tags: go, ии
 repo: https://github.com/dimchansky/micrograd-go
 ---

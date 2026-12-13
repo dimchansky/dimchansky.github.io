@@ -3,6 +3,7 @@ title: NetWars
 description: "NetWars 2.06 (1993) в браузере: точная копия игры и сетевые бои без сервера."
 group: Игры и симуляторы
 year: 2026
+date: 2026-12-03
 tags: typescript, webrtc, веб-приложение, игры
 repo: https://github.com/dimchansky/netwars
 demo: https://dimchansky.github.io/netwars/

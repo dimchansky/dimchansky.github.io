@@ -3,6 +3,7 @@ title: NIST Lottery
 description: "Честный розыгрыш, который любой участник может проверить сам."
 group: Разное
 year: 2024
+date: 2024-10-28
 tags: javascript, веб-приложение
 repo: https://github.com/dimchansky/nist-lottery
 demo: https://dimchansky.github.io/nist-lottery/

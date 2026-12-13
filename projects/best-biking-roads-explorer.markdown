@@ -3,6 +3,7 @@ title: Best Biking Roads Explorer
 description: "Мотоциклетные дороги по стране, типу и оценке одним GPX-файлом для OsmAnd."
 group: Дороги и навигация
 year: 2024
+date: 2024-12-08
 tags: javascript, go, веб-приложение, навигация, геоданные, мотоцикл
 repo: https://github.com/dimchansky/best-biking-roads-explorer
 demo: https://dimchansky.github.io/best-biking-roads-explorer/

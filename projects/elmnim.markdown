@@ -3,6 +3,7 @@ title: elmnim
 description: "Игра «Ним» в браузере, написанная на Elm."
 group: Игры и симуляторы
 year: 2014
+date: 2014-08-17
 tags: elm, веб-приложение, игры
 repo: https://github.com/dimchansky/elmnim
 demo: https://dimchansky.github.io/elmnim/

@@ -3,6 +3,7 @@ title: dlx
 description: "Решатель задач точного покрытия: Dancing Links Кнута, с 17 разобранными примерами."
 group: Библиотеки на Go
 year: 2016
+date: 2016-03-24
 tags: go, алгоритмы
 repo: https://github.com/dimchansky/dlx
 ---

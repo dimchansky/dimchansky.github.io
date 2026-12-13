@@ -3,6 +3,7 @@ title: lt-road-info
 description: "Ограничения на дорогах Литвы и зоны контроля скорости в GPX для навигатора."
 group: Дороги и навигация
 year: 2025
+date: 2025-06-08
 tags: go, навигация, геоданные, мотоцикл
 repo: https://github.com/dimchansky/lt-road-info
 ---

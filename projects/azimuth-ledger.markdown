@@ -3,6 +3,7 @@ title: Azimuth Ledger
 description: "Журнал переходов по компасу: азимут и шаги туда, азимут и шаги обратно."
 group: Дороги и навигация
 year: 2026
+date: 2026-03-04
 tags: typescript, веб-приложение, навигация
 repo: https://github.com/dimchansky/azimuth-ledger
 demo: https://dimchansky.github.io/azimuth-ledger/

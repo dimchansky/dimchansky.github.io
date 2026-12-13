@@ -3,6 +3,7 @@ title: DCS-HMD
 description: "Нашлемный индикатор для вертолёта Ка-50 в DCS World: главные показатели всегда перед глазами."
 group: Игры и симуляторы
 year: 2022
+date: 2022-11-14
 tags: go, игры
 repo: https://github.com/dimchansky/dcs-hmd
 ---

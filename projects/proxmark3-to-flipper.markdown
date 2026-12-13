@@ -3,6 +3,7 @@ title: proxmark3-to-flipper
 description: "Переводит дампы Mifare Classic из Proxmark3 в формат Flipper Zero."
 group: Flipper Zero
 year: 2022
+date: 2022-10-07
 tags: go, flipper-zero
 repo: https://github.com/dimchansky/proxmark3-to-flipper
 ---

@@ -3,6 +3,7 @@ title: utfbom
 description: "Go-пакет, который находит и убирает метку порядка байтов (BOM) в начале потока."
 group: Библиотеки на Go
 year: 2017
+date: 2017-03-25
 tags: go
 repo: https://github.com/dimchansky/utfbom
 ---

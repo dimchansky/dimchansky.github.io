@@ -3,6 +3,7 @@ title: terminal-mcp
 description: "MCP-сервер, через который ChatGPT с телефона или из браузера выполняет команды на моём компьютере."
 group: Машинное обучение и ИИ
 year: 2026
+date: 2026-10-23
 tags: go, ии
 repo: https://github.com/dimchansky/terminal-mcp
 ---

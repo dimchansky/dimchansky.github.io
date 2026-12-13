@@ -3,6 +3,7 @@ title: Real Life Applications of Mathematics
 description: "Слайды моей лекции о том, как немного теории вероятностей решает практические задачи: от теоремы Байеса до фильтра спама."
 group: Машинное обучение и ИИ
 year: 2013
+date: 2013-06-06
 tags: математика, лекции, c#, javascript
 demo: https://dimchansky.github.io/real-life-applications-of-mathematics/
 repo: https://github.com/dimchansky/real-life-applications-of-mathematics
