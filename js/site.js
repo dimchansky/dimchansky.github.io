@@ -861,8 +861,8 @@
     track.appendChild(t);
     ticks.push({ el: t, h: h });
   });
-  // Sidenotes own the right margin; the scale stays out of their way.
-  if (article && ticks.length && !article.querySelector(".sidenote")) article.appendChild(scale);
+  // Render the scale on all articles; sidenotes layer above it with a frosted backdrop.
+  if (article && ticks.length) article.appendChild(scale);
 
   var span0 = 0, span1 = 1;
   function measure() {
@@ -906,4 +906,32 @@
   }, { passive: true });
   onScroll();
   progress();
+})();
+
+// Keep margin sidenotes from overlapping when two appear close together.
+(function () {
+  var notes = document.querySelectorAll(".post__body .sidenote, .post__body .marginnote");
+  if (!notes.length) return;
+  var wide = window.matchMedia("(min-width: 90rem)");
+  function layout() {
+    notes.forEach(function (n) { n.style.transform = ""; });
+    if (!wide.matches) return;
+    var bottom = -Infinity;
+    notes.forEach(function (n) {
+      var r = n.getBoundingClientRect();
+      if (!r.height) return;
+      var top = r.top + window.scrollY;
+      var minTop = bottom + 12;
+      if (top < minTop) {
+        n.style.transform = "translateY(" + Math.ceil(minTop - top) + "px)";
+        bottom = minTop + r.height;
+      } else {
+        bottom = top + r.height;
+      }
+    });
+  }
+  layout();
+  window.addEventListener("resize", layout);
+  window.addEventListener("load", layout);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
 })();

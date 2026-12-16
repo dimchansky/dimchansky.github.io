@@ -11,8 +11,16 @@
         <email>dimchansky@gmail.com</email>
         
     </author>
-    <updated>2026-01-12T00:00:00Z</updated>
+    <updated>2026-12-15T00:00:00Z</updated>
     <entry>
+    <title>XOR Linked Tree: обход дерева без списка смежности и рекурсии</title>
+    <link href="https://dimchansky.github.io/posts/2026/12/15/xor-linked-tree/" />
+    <id>https://dimchansky.github.io/posts/2026/12/15/xor-linked-tree/</id>
+    <published>true</published>
+    <updated>2026-12-15T00:00:00Z</updated>
+    <summary type="html"><![CDATA[Разбираем приём XOR Linked Tree: как хранить дерево в двух массивах, обрывать листья за O(n), работать с весами рёбер и даже получать полный порядок обхода в глубину (DFS) без самого DFS.]]></summary>
+</entry>
+<entry>
     <title>15 тренировочных упражнений для начинающих пилотов дронов</title>
     <link href="https://dimchansky.github.io/posts/2026/01/12/15-drone-training-exercises-for-new-pilots/" />
     <id>https://dimchansky.github.io/posts/2026/01/12/15-drone-training-exercises-for-new-pilots/</id>
@@ -83,14 +91,6 @@
     <published>true</published>
     <updated>2014-10-20T00:00:00Z</updated>
     <summary type="html"><![CDATA[Применение алгоритма HyperLogLog для приблизительного вычисления числа уникальных элементов в наборе данных]]></summary>
-</entry>
-<entry>
-    <title>Создаем блог с помощью Hakyll</title>
-    <link href="https://dimchansky.github.io/posts/2014/10/07/getting-started-with-hakyll/" />
-    <id>https://dimchansky.github.io/posts/2014/10/07/getting-started-with-hakyll/</id>
-    <published>true</published>
-    <updated>2014-10-07T00:00:00Z</updated>
-    <summary type="html"><![CDATA[Подробное описание процесса создания блога на github с помощью Hakyll под Windows]]></summary>
 </entry>
 
 </feed>
