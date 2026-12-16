@@ -68,15 +68,32 @@
     document.body.appendChild(giscus);
   }
 
-  // The giscus iframe takes a new theme by message, no reload needed.
+  // The giscus iframe takes a new theme by message, no reload needed. It
+  // loads lazily, though, and a message sent before it has loaded is lost:
+  // until it speaks first, the theme goes into its address instead, and
+  // once it does, it gets the current theme again in case it changed.
+  var giscusReady = false;
   function reloadComments() {
     var frame = document.querySelector("iframe.giscus-frame");
     if (!frame) return;
+    if (!giscusReady) {
+      var url = new URL(frame.src);
+      if (url.searchParams.get("theme") !== giscusTheme()) {
+        url.searchParams.set("theme", giscusTheme());
+        frame.src = url.toString();
+      }
+      return;
+    }
     frame.contentWindow.postMessage(
       { giscus: { setConfig: { theme: giscusTheme() } } },
       "https://giscus.app"
     );
   }
+  window.addEventListener("message", function (e) {
+    if (e.origin !== "https://giscus.app" || !e.data || !e.data.giscus || giscusReady) return;
+    giscusReady = true;
+    reloadComments();
+  });
 
   // ---------------------------------------------------------------------------
   // Header: slides away while reading down, comes back on any scroll up.
@@ -804,16 +821,31 @@
     if (e.target === sheet || e.target.closest("a")) sheet.close();
   });
 
-  // The button only appears once the inline contents have scrolled away.
-  var tocVisible = true;
+  // A section's name without the minutes and the "stopped here" flag.
+  function sectionTitle(a) {
+    var copy = a.cloneNode(true);
+    copy.querySelectorAll(".toc__min, .toc__flag").forEach(function (el) { el.remove(); });
+    return copy.textContent.trim();
+  }
+
+  // The button only appears once the inline contents have scrolled away, and
+  // steps aside at the bottom so it never covers the footer links.
+  var tocVisible = true, footerVisible = false;
   if ("IntersectionObserver" in window) {
     new IntersectionObserver(function (entries) {
       tocVisible = entries[0].isIntersecting || entries[0].boundingClientRect.top > 0;
       updateFab();
     }).observe(toc);
+    var footer = document.querySelector(".site-footer");
+    if (footer) {
+      new IntersectionObserver(function (entries) {
+        footerVisible = entries[0].isIntersecting;
+        updateFab();
+      }).observe(footer);
+    }
   }
   function updateFab() {
-    fab.classList.toggle("is-visible", !wide.matches && !tocVisible);
+    fab.classList.toggle("is-visible", !wide.matches && !tocVisible && !footerVisible);
   }
   wide.addEventListener("change", updateFab);
 
@@ -865,7 +897,7 @@
     try {
       if (index > 0) localStorage.setItem(stopKey, String(index));
     } catch (e) {}
-    fabLabel.textContent = index >= 0 ? links[index].textContent : "Содержание";
+    fabLabel.textContent = index >= 0 ? sectionTitle(links[index]) : "Содержание";
     if (index >= 0 && wide.matches) keepVisible(links[index]);
   }
 
