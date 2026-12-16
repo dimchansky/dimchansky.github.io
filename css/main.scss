@@ -2126,27 +2126,31 @@ input.margin-toggle:checked + .marginnote {
 }
 
 @media (min-width: 90rem) {
-  // With a TOC, .post__body uses display: contents so each block is a grid
-  // item (a BFC) and a float would stretch its paragraph. Position sidenotes
-  // out of flow in the right margin instead.
-  .post__body > :not(.toc) {
-    position: relative;
-  }
-
+  // Position sidenotes out of flow in the right margin; their parent block
+  // already establishes position: relative and z-index: 2 at 84rem.
   .sidenote,
   .marginnote {
     display: block;
     position: absolute;
-    left: calc(100% + 3rem);
-    width: 14rem;
-    margin-top: -1.35rem;
+    left: calc(100% + 2.35rem);
+    width: 15.3rem;
+    margin-top: -1.8rem;
+    padding: 0.45rem 0.65rem;
+    z-index: 2;
+    border-radius: 6px;
+    background: var(--bg);
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    box-shadow: 0 0 12px 6px color-mix(in srgb, var(--bg) 70%, transparent);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
   }
 
   input.margin-toggle:checked + .sidenote,
   input.margin-toggle:checked + .marginnote {
-    margin: -1.35rem 0 0;
-    padding: 0;
-    background: none;
+    margin: -1.8rem 0 0;
+    padding: 0.45rem 0.65rem;
+    background: var(--bg);
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
     border: 0;
   }
 
@@ -2452,6 +2456,22 @@ time,
     grid-template-columns: $toc-width minmax(0, $measure) 7rem;
   }
 
+  // Keep article content (including wide diagrams and margin sidenotes)
+  // layered above the sticky route scale in the right margin.
+  .post__body > :not(.toc) {
+    position: relative;
+    z-index: 2;
+  }
+
+  .post__body > .diagram-frame {
+    border-radius: 6px;
+    background: var(--bg);
+    background: color-mix(in srgb, var(--bg) 90%, transparent);
+    box-shadow: 0 0 14px 8px color-mix(in srgb, var(--bg) 85%, transparent);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+
   .route-scale {
     display: block;
     grid-column: 3;
@@ -2460,6 +2480,7 @@ time,
     top: calc(var(--header-offset, 0px) + 1.5rem);
     height: min(28rem, calc(100vh - var(--header-offset, 0px) - 10rem));
     margin-left: 2.5rem;
+    z-index: 1;
     pointer-events: none;
   }
 

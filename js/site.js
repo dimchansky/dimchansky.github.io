@@ -861,8 +861,8 @@
     track.appendChild(t);
     ticks.push({ el: t, h: h });
   });
-  // Sidenotes own the right margin; the scale stays out of their way.
-  if (article && ticks.length && !article.querySelector(".sidenote")) article.appendChild(scale);
+  // Render the scale on all articles; sidenotes layer above it with a frosted backdrop.
+  if (article && ticks.length) article.appendChild(scale);
 
   var span0 = 0, span1 = 1;
   function measure() {
