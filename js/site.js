@@ -164,6 +164,32 @@
   }
 
   // ---------------------------------------------------------------------------
+  // The atlas sheet: number the rows between the ticks on the left edge, as
+  // many as the page is tall (letters A-H run along the top). Wide screens only.
+  var atlasMain = document.querySelector(".site-main");
+  if (atlasMain && window.ResizeObserver) {
+    var atlasRows = document.createElement("div");
+    atlasRows.className = "atlas-rows";
+    atlasRows.setAttribute("aria-hidden", "true");
+    atlasMain.appendChild(atlasRows);
+    var numberAtlasRows = function () {
+      var v = getComputedStyle(atlasMain).getPropertyValue("--atlas-row").trim();
+      var band = parseFloat(v) * (/rem$/.test(v) ? parseFloat(getComputedStyle(document.documentElement).fontSize) : 1) || 0;
+      if (!band || atlasRows.offsetParent === null) { atlasRows.textContent = ""; return; }
+      // A last band shorter than half a row gets no number.
+      var n = Math.floor(atlasMain.offsetHeight / band + 0.5);
+      if (atlasRows.childElementCount === n) return;
+      atlasRows.textContent = "";
+      for (var i = 1; i <= n; i++) {
+        var r = document.createElement("span");
+        r.textContent = i;
+        atlasRows.appendChild(r);
+      }
+    };
+    new ResizeObserver(numberAtlasRows).observe(atlasMain);
+  }
+
+  // ---------------------------------------------------------------------------
   // Mark the current section in the header.
   var path = location.pathname;
   document.querySelectorAll(".site-nav a").forEach(function (a) {

@@ -2236,8 +2236,11 @@ input.margin-toggle:checked + .marginnote {
   text-decoration-color: var(--road);
 }
 
-// The atlas sheet: lettered grid squares along the top edge and a ruled
-// left edge with ticks, on screens wide enough for margins.
+// The atlas sheet, framed like a spreadsheet: letters A-H head the columns
+// above the sheet, numbers head the rows in a gutter left of it, and an
+// empty corner cell joins the two. Wide screens only.
+$atlas-gutter: 1.75rem;
+
 .atlas-edge {
   display: none;
 }
@@ -2245,9 +2248,9 @@ input.margin-toggle:checked + .marginnote {
 @media (min-width: $bp-sidebar) {
   .atlas-edge {
     display: grid;
-    grid-template-columns: repeat(8, 1fr);
+    grid-template-columns: $atlas-gutter repeat(8, 1fr);
+    width: 100%;
     max-width: 72rem;
-    width: calc(100% - 2.5rem);
     margin: 0 auto;
     border-bottom: 1px solid var(--rule);
 
@@ -2259,25 +2262,39 @@ input.margin-toggle:checked + .marginnote {
       text-align: center;
     }
 
+    // The corner cell and the row header are the same width and both draw
+    // the sheet's left edge as their right border, so the edge is one
+    // straight line from the letters down; column A adds no line of its own.
+    span:first-child {
+      border-left: 0;
+      border-right: 1px solid var(--rule);
+    }
+
+    span:nth-child(2) {
+      border-left: 0;
+    }
+
     span:last-child {
       border-right: 1px solid var(--rule);
     }
   }
 
   .site-main {
+    --atlas-row: 13.75rem; // row height; read by js/site.js
     position: relative;
+    padding-left: calc(#{$atlas-gutter} + 1.25rem);
 
+    // The row header: the sheet's left edge on its right, a rule closing
+    // each row, the numbers centred between (js/site.js adds them).
     &::before {
       content: "";
       position: absolute;
       top: 0;
       bottom: 0;
       left: 0;
-      width: 0.625rem;
-      border-left: 1px solid var(--rule);
-      background: repeating-linear-gradient(to bottom, var(--rule) 0 1px, transparent 1px 13.75rem);
-      background-size: 0.625rem 100%;
-      background-repeat: no-repeat;
+      width: $atlas-gutter;
+      border-right: 1px solid var(--rule);
+      background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--atlas-row) - 1px), var(--rule) calc(var(--atlas-row) - 1px) var(--atlas-row));
       pointer-events: none;
     }
   }
@@ -3035,4 +3052,37 @@ table {
 
 .site-header.is-stuck {
   box-shadow: none;
+}
+
+// Row numbers on the left edge of the sheet, one per band between ticks
+// (js/site.js adds them). The band height lives in --atlas-row so the ticks
+// and the numbers cannot drift apart.
+.atlas-rows {
+  display: none;
+}
+
+@media (min-width: $bp-sidebar) {
+  .atlas-rows {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: $atlas-gutter;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    pointer-events: none;
+
+    span {
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: var(--atlas-row);
+      font-size: 0.6875rem;
+      line-height: 1;
+      color: var(--grid-ink);
+      font-variant-numeric: tabular-nums;
+    }
+  }
 }
