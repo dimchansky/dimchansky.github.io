@@ -2087,7 +2087,9 @@ label.sidenote-number::after,
   color: var(--link);
 }
 
-.post__body {
+// Reset on .post (not .post__body), because .post__body uses display: contents
+// when a TOC is present and elements without a box do not create counter scopes.
+.post {
   counter-reset: sidenote-counter;
 }
 
@@ -2124,19 +2126,25 @@ input.margin-toggle:checked + .marginnote {
 }
 
 @media (min-width: 90rem) {
+  // With a TOC, .post__body uses display: contents so each block is a grid
+  // item (a BFC) and a float would stretch its paragraph. Position sidenotes
+  // out of flow in the right margin instead.
+  .post__body > :not(.toc) {
+    position: relative;
+  }
+
   .sidenote,
   .marginnote {
     display: block;
-    float: right;
-    clear: right;
+    position: absolute;
+    left: calc(100% + 3rem);
     width: 14rem;
-    margin-right: -17rem;
-    margin-top: 0.2em;
+    margin-top: -1.35rem;
   }
 
   input.margin-toggle:checked + .sidenote,
   input.margin-toggle:checked + .marginnote {
-    margin: 0.2em -17rem 0 0;
+    margin: -1.35rem 0 0;
     padding: 0;
     background: none;
     border: 0;
